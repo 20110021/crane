@@ -28,7 +28,8 @@ func click(t *testing.T, d *mygo.Document[*page], id string) {
 	onMain(func() {
 		it := mygo.App.Menu().ItemByID(id)
 		if it == nil {
-			t.Fatalf("no menu item %s", id)
+			t.Errorf("no menu item %s", id) // Fatal would end the main thread
+			return
 		}
 		it.Click(it, d.Window())
 	})

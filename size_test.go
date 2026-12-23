@@ -65,7 +65,7 @@ func TestUnknownSize(t *testing.T) {
 // The view follows its size.
 func TestViewTakesTheSize(t *testing.T) {
 	onMain(func() {
-		v := &view{doc: livemd.NewDocument(strings.Repeat("字", 400)), file: noFile{}, state: ui.NewSignal(mygo.DocumentState{}), size: ui.NewSignal(textSize{16, 40})}
+		v := newView(noFile{}, livemd.NewDocument(strings.Repeat("字", 400)), mygo.DocumentState{}, textSize{16, 40})
 		tt := ui.NewTester(v.build, 1200, 600)
 		defer tt.Close()
 		for _, c := range []struct {

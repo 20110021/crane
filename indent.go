@@ -6,7 +6,7 @@ import (
 	"github.com/egoist/mygo/ui/livemd"
 )
 
-// sheet is an open window's document, the indent the user chose for it, nil
+// sheet is an open window's document, its finder, the indent the user chose for it, nil
 // to follow the default, and the size of the window's text.
 type sheet struct {
 	file   *mygo.Document[*page]
@@ -15,6 +15,7 @@ type sheet struct {
 	path   string
 	indent *livemd.Indent
 	size   *ui.Signal[textSize]
+	find   *finder
 }
 
 // sheets are those of the open windows. Use them on the main thread.
@@ -23,7 +24,7 @@ var sheets = map[*mygo.Window]*sheet{}
 // addSheet has the document of a new window start its paragraphs as the user
 // chose for its file, or for the document it is a copy of.
 func addSheet(win *mygo.Window, file *mygo.Document[*page], v *view) *sheet {
-	sh := &sheet{file: file, doc: v.doc, size: v.size, win: win, path: file.State().Path, indent: file.Content().indent}
+	sh := &sheet{file: file, doc: v.doc, size: v.size, find: v.find, win: win, path: file.State().Path, indent: file.Content().indent}
 	if in := prefs().indentOf(sh.path); in != nil {
 		sh.indent = in
 	}
@@ -119,6 +120,7 @@ func updateIndentMenu() {
 	if menu == nil || menu.ItemByID(defaultIndentID) == nil {
 		return
 	}
+	updateFindMenu()
 	sh := sheets[mygo.FocusedWindow()]
 	for _, x := range indentItems {
 		it := menu.ItemByID(x.id)

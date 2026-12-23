@@ -7,14 +7,14 @@ import (
 )
 
 // setMenu sets the app's menu: the usual one, with the Format menu and what
-// Crane adds to the View menu. The app is ready.
+// Crane adds to the Edit and View menus. The app is ready.
 func setMenu() {
 	view := []*mygo.MenuItem{widthMenu(), mygo.Separator(), {Role: mygo.RoleToggleDevTools}, mygo.Separator()}
 	view = append(view, zoomMenu()...)
 	view = append(view, mygo.Separator(), &mygo.MenuItem{Role: mygo.RoleToggleFullScreen})
 	items := []*mygo.MenuItem{
 		{Role: mygo.RoleFileMenu},
-		{Role: mygo.RoleEditMenu},
+		editMenu(),
 		{Role: mygo.RoleFormatMenu, Submenu: []*mygo.MenuItem{indentMenu()}},
 		{Role: mygo.RoleViewMenu, Submenu: view},
 	}

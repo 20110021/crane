@@ -23,6 +23,11 @@ type view struct {
 	doc   *livemd.Document
 	state *ui.Signal[mygo.DocumentState]
 	size  *ui.Signal[textSize]
+	find  *finder
+}
+
+func newView(file file, doc *livemd.Document, state mygo.DocumentState, size textSize) *view {
+	return &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), find: newFinder(doc, file.Changed)}
 }
 
 var (
@@ -61,14 +66,25 @@ func (v *view) build() {
 	followTheme()
 	ui.Column().Style(paper).Children(func() {
 		v.titleBar()
-		livemd.Editor(v.doc, livemd.Options{
+		v.find.editor = livemd.Editor(v.doc, livemd.Options{
 			Label:         "Markdown 编辑器",
 			FontSizeFunc:  func() float32 { return v.size.Get().font },
 			LineCharsFunc: func() int { return v.size.Get().chars },
 			LineHeight:    1.8, PaddingX: 32, PaddingY: 32,
-			Theme:    livemd.Theme{Headings: headings, StrongWeight: 600},
-			OnChange: v.file.Changed,
-		}).Style(writer).Focus()
+			Theme:     livemd.Theme{Headings: headings, StrongWeight: 600},
+			Search:    v.find.search,
+			CoverFunc: v.find.cover,
+			OnChange:  v.file.Changed,
+			OnKey: func(key ui.Key, mods ui.Modifiers) bool {
+				if key != ui.KeyEscape || mods != 0 || !v.find.open.Peek() {
+					return false
+				}
+				v.find.close()
+				return true
+			},
+		}).Style(writer)
+		v.find.editor.Focus()
+		ui.Show(v.find.open.Get, v.find.build)
 		ui.Show(func() bool { return v.state.Get().Conflict }, v.conflict)
 	})
 }
