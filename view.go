@@ -76,10 +76,11 @@ func (v *view) build() {
 			FontSizeFunc:  func() float32 { return v.size.Get().font },
 			LineCharsFunc: func() int { return v.size.Get().chars },
 			LineHeight:    1.8, PaddingX: 32, PaddingY: 32,
-			Theme:     livemd.Theme{Headings: headings, StrongWeight: 600},
-			Search:    v.find.search,
-			CoverFunc: v.find.cover,
-			OnChange:  v.file.Changed,
+			Theme:        livemd.Theme{Headings: headings, StrongWeight: 600},
+			Search:       v.find.search,
+			CoverFunc:    v.find.cover,
+			ImageDirFunc: v.pictureDir, ImageErrorFunc: pictureError,
+			OnChange: v.file.Changed,
 			OnKey: func(key ui.Key, mods ui.Modifiers) bool {
 				if key != ui.KeyEscape || mods != 0 || !v.find.open.Peek() {
 					return false
