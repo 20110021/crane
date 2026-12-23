@@ -1,0 +1,10 @@
+{
+  "name": "Crane",
+  "identifier": "com.example.crane",
+  "version": "0.1.0",
+  "out": "build",
+  "fileAssociations": [
+    { "ext": ["md", "markdown"], "name": "Markdown 文稿", "mimeType": "text/markdown" },
+    { "ext": ["txt"], "name": "纯文本", "mimeType": "text/plain" }
+  ]
+}

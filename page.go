@@ -1,0 +1,99 @@
+package main
+
+import (
+	"errors"
+	"io"
+	"unicode/utf8"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/livemd"
+)
+
+// page is the content of a file: the source as it was read, until a window
+// shows it, and then the document its editor changes.
+type page struct {
+	text string
+	doc  *livemd.Document
+}
+
+// errNotUTF8 refuses files whose text Crane would spoil by saving it.
+var errNotUTF8 = errors.New("不支持的文本编码。仅支持 UTF-8。")
+
+func readPage(r io.Reader) (*page, error) {
+	b, err := io.ReadAll(r)
+	if err != nil {
+		return nil, err
+	}
+	if !utf8.Valid(b) {
+		return nil, errNotUTF8
+	}
+	return &page{text: string(b)}, nil
+}
+
+func writePage(w io.Writer, p *page) error {
+	_, err := io.WriteString(w, p.source())
+	return err
+}
+
+// source is what the file holds.
+func (p *page) source() string {
+	if p.doc != nil {
+		return p.doc.Text()
+	}
+	return p.text
+}
+
+// snapshot is p as it is now, which later edits leave alone.
+func (p *page) snapshot() *page { return &page{text: p.source()} }
+
+// edit returns the document of p, for an editor.
+func (p *page) edit() *livemd.Document {
+	if p.doc == nil {
+		p.doc, p.text = livemd.NewDocument(p.text), ""
+	}
+	return p.doc
+}
+
+// reload has doc, which an editor shows, take what p was read as, its caret
+// where it was as far as the text goes.
+func (p *page) reload(doc *livemd.Document) {
+	_, caret := doc.Selection()
+	doc.SetText(p.source())
+	doc.SetSelection(caret, caret)
+	p.doc, p.text = doc, ""
+}
+
+// openDocuments has the app open, save and recover Markdown files, each in
+// a window of its own.
+func openDocuments() *mygo.Documents[*page] {
+	return mygo.NewDocuments(mygo.DocumentsOptions[*page]{
+		Types: []mygo.DocumentType{
+			{Name: "Markdown 文稿", Extensions: []string{"md", "markdown"}},
+			{Name: "纯文本", Extensions: []string{"txt"}},
+		},
+		New:      func() *page { return &page{} },
+		Read:     readPage,
+		Write:    writePage,
+		Snapshot: (*page).snapshot,
+		Window:   openWindow,
+	})
+}
+
+func openWindow(file *mygo.Document[*page]) *mygo.Window {
+	v := &view{file: file, doc: file.Content().edit(), state: ui.NewSignal(file.State())}
+	win := mygo.NewWindow(mygo.WindowOptions{
+		Width: 860, Height: 680, MinWidth: 420, MinHeight: 320,
+		// Opens where the user left the last one.
+		StateKey: "page",
+		// The page goes up to the window's top edge, and draws the title
+		// bar itself.
+		TitleBarStyle:  mygo.TitleBarHidden,
+		TitleBarHeight: titleBarHeight,
+		Content:        ui.View(v.build),
+	})
+	// Reverted, or changed by another app: show what the file has now.
+	file.OnReload(func() { win.Update(func() { file.Content().reload(v.doc) }) })
+	file.OnStateChange(func(s mygo.DocumentState) { win.Update(func() { v.state.Set(s) }) })
+	return win
+}
