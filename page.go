@@ -15,6 +15,9 @@ import (
 type page struct {
 	text string
 	doc  *livemd.Document
+	// indent is how the user chose its paragraphs to start, which a copy
+	// of the document takes along, or nil.
+	indent *livemd.Indent
 }
 
 // errNotUTF8 refuses files whose text Crane would spoil by saving it.
@@ -45,7 +48,7 @@ func (p *page) source() string {
 }
 
 // snapshot is p as it is now, which later edits leave alone.
-func (p *page) snapshot() *page { return &page{text: p.source()} }
+func (p *page) snapshot() *page { return &page{text: p.source(), indent: p.indent} }
 
 // edit returns the document of p, for an editor.
 func (p *page) edit() *livemd.Document {
@@ -93,7 +96,16 @@ func openWindow(file *mygo.Document[*page]) *mygo.Window {
 		Content:        ui.View(v.build),
 	})
 	// Reverted, or changed by another app: show what the file has now.
-	file.OnReload(func() { win.Update(func() { file.Content().reload(v.doc) }) })
-	file.OnStateChange(func(s mygo.DocumentState) { win.Update(func() { v.state.Set(s) }) })
+	sh := addSheet(win, file, v.doc)
+	file.OnReload(func() {
+		win.Update(func() {
+			file.Content().reload(v.doc)
+			sh.apply()
+		})
+	})
+	file.OnStateChange(func(s mygo.DocumentState) {
+		win.Update(func() { v.state.Set(s) })
+		sh.moved(s.Path)
+	})
 	return win
 }

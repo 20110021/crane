@@ -1,0 +1,146 @@
+package main
+
+import (
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui/livemd"
+)
+
+// sheet is an open window's document, and the indent the user chose for it,
+// nil to follow the default.
+type sheet struct {
+	file   *mygo.Document[*page]
+	doc    *livemd.Document
+	win    *mygo.Window
+	path   string
+	indent *livemd.Indent
+}
+
+// sheets are those of the open windows. Use them on the main thread.
+var sheets = map[*mygo.Window]*sheet{}
+
+// addSheet has the document of a new window start its paragraphs as the user
+// chose for its file, or for the document it is a copy of.
+func addSheet(win *mygo.Window, file *mygo.Document[*page], doc *livemd.Document) *sheet {
+	sh := &sheet{file: file, doc: doc, win: win, path: file.State().Path, indent: file.Content().indent}
+	if in := prefs().indentOf(sh.path); in != nil {
+		sh.indent = in
+	}
+	sheets[win] = sh
+	sh.apply()
+	win.OnFocus(updateIndentMenu)
+	win.OnBlur(updateIndentMenu)
+	win.OnClosed(func() {
+		delete(sheets, win)
+		updateIndentMenu()
+	})
+	return sh
+}
+
+// current returns how the document's paragraphs start: as chosen for it, or
+// by default.
+func (sh *sheet) current() livemd.Indent {
+	if sh.indent != nil {
+		return *sh.indent
+	}
+	return prefs().indent()
+}
+
+// apply has the document start its paragraphs so, and its copies too.
+func (sh *sheet) apply() {
+	sh.file.Content().indent = sh.indent
+	sh.doc.SetIndent(sh.current())
+}
+
+// choose is the user choosing how the document's paragraphs start.
+func (sh *sheet) choose(in livemd.Indent) {
+	sh.indent = &in
+	prefs().setIndentOf(sh.path, in)
+	sh.win.Update(sh.apply)
+	updateIndentMenu()
+}
+
+// moved takes the document's file, which a save or a new name may change,
+// and what was chosen with it.
+func (sh *sheet) moved(path string) {
+	if path == sh.path {
+		return
+	}
+	sh.path = path
+	if sh.indent != nil {
+		prefs().setIndentOf(path, *sh.indent)
+	}
+}
+
+// setDefaultIndent has the documents the user chose nothing for, open or
+// not, start their paragraphs as in.
+func setDefaultIndent(in livemd.Indent) {
+	prefs().setIndent(in)
+	for _, sh := range sheets {
+		sh.win.Update(sh.apply)
+	}
+	updateIndentMenu()
+}
+
+// indentItems are the items of the Format menu that choose an indent.
+var indentItems = []struct {
+	id, label string
+	indent    livemd.Indent
+}{
+	{"indent-none", "不缩进", livemd.IndentNone},
+	{"indent-auto", "自动缩进", livemd.IndentAuto},
+	{"indent-tab", "Tab 缩进", livemd.IndentTyped},
+}
+
+const defaultIndentID = "indent-default"
+
+// addIndentMenu adds the Format menu to the app's, before those of the view
+// and the windows. The app is ready.
+func addIndentMenu() {
+	menu := mygo.App.Menu()
+	if menu == nil {
+		return
+	}
+	var items []*mygo.MenuItem
+	for _, it := range indentItems {
+		items = append(items, &mygo.MenuItem{ID: it.id, Label: it.label, Type: mygo.MenuItemRadio, Click: func(_ *mygo.MenuItem, win *mygo.Window) {
+			if sh := sheets[win]; sh != nil {
+				sh.choose(it.indent)
+			}
+		}})
+	}
+	items = append(items, mygo.Separator(), &mygo.MenuItem{ID: defaultIndentID, Label: "设为默认", Click: func(_ *mygo.MenuItem, win *mygo.Window) {
+		if sh := sheets[win]; sh != nil {
+			setDefaultIndent(sh.current())
+		}
+	}})
+	pos := len(menu.Items())
+	for i, it := range menu.Items() {
+		if it.Role == mygo.RoleEditMenu {
+			pos = i + 1
+		}
+	}
+	menu.Insert(pos, &mygo.MenuItem{Role: mygo.RoleFormatMenu, Submenu: []*mygo.MenuItem{{Label: "首行缩进", Submenu: items}}})
+	updateIndentMenu()
+}
+
+// updateIndentMenu checks the indent of the focused window's document.
+func updateIndentMenu() {
+	menu := mygo.App.Menu()
+	if menu == nil || menu.ItemByID(defaultIndentID) == nil {
+		return
+	}
+	sh := sheets[mygo.FocusedWindow()]
+	for _, x := range indentItems {
+		it := menu.ItemByID(x.id)
+		if it.IsEnabled() != (sh != nil) {
+			it.SetEnabled(sh != nil)
+		}
+		if on := sh != nil && sh.current() == x.indent; on && !it.IsChecked() {
+			it.SetChecked(true)
+		}
+	}
+	it := menu.ItemByID(defaultIndentID)
+	if on := sh != nil && sh.current() != prefs().indent(); it.IsEnabled() != on {
+		it.SetEnabled(on)
+	}
+}

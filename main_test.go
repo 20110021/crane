@@ -25,6 +25,7 @@ func TestMain(m *testing.M) {
 	}
 	mygo.App.SetPath(mygo.PathUserData, dir)
 	files = openDocuments()
+	mygo.App.OnReady(addIndentMenu)
 	code := apptest.Run(m)
 	os.RemoveAll(dir)
 	os.Exit(code)
