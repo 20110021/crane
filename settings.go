@@ -22,6 +22,9 @@ type settings struct {
 	Indent string       `json:"indent,omitempty"`
 	Files  []fileChoice `json:"files,omitempty"`
 
+	// Width names how wide the text is, one of textWidths.
+	Width string `json:"width,omitempty"`
+
 	path string
 }
 
@@ -100,6 +103,21 @@ func (s *settings) indent() livemd.Indent {
 
 func (s *settings) setIndent(in livemd.Indent) {
 	s.Indent = indentNames[in]
+	s.save()
+}
+
+// width returns the name of how wide the text is.
+func (s *settings) width() string {
+	for _, w := range textWidths {
+		if w.name == s.Width {
+			return s.Width
+		}
+	}
+	return standardWidth
+}
+
+func (s *settings) setWidth(name string) {
+	s.Width = name
 	s.save()
 }
 

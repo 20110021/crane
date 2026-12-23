@@ -84,7 +84,7 @@ func openDocuments() *mygo.Documents[*page] {
 }
 
 func openWindow(file *mygo.Document[*page]) *mygo.Window {
-	v := &view{file: file, doc: file.Content().edit(), state: ui.NewSignal(file.State())}
+	v := &view{file: file, doc: file.Content().edit(), state: ui.NewSignal(file.State()), width: ui.NewSignal(textWidth())}
 	win := mygo.NewWindow(mygo.WindowOptions{
 		Width: 860, Height: 680, MinWidth: 420, MinHeight: 320,
 		// Opens where the user left the last one.
@@ -96,7 +96,7 @@ func openWindow(file *mygo.Document[*page]) *mygo.Window {
 		Content:        ui.View(v.build),
 	})
 	// Reverted, or changed by another app: show what the file has now.
-	sh := addSheet(win, file, v.doc)
+	sh := addSheet(win, file, v)
 	file.OnReload(func() {
 		win.Update(func() {
 			file.Content().reload(v.doc)

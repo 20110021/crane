@@ -25,7 +25,7 @@ func TestMain(m *testing.M) {
 	}
 	mygo.App.SetPath(mygo.PathUserData, dir)
 	files = openDocuments()
-	mygo.App.OnReady(addIndentMenu)
+	mygo.App.OnReady(setMenu)
 	code := apptest.Run(m)
 	os.RemoveAll(dir)
 	os.Exit(code)
@@ -71,7 +71,7 @@ func read(t *testing.T, path string) string {
 // show has fn use the interface of d's window.
 func show(d *mygo.Document[*page], fn func(tt *ui.Tester)) {
 	onMain(func() {
-		v := &view{file: d, doc: d.Content().edit(), state: ui.NewSignal(d.State())}
+		v := &view{file: d, doc: d.Content().edit(), state: ui.NewSignal(d.State()), width: ui.NewSignal(textWidth())}
 		tt := ui.NewTester(v.build, 860, 680)
 		defer tt.Close()
 		fn(tt)
@@ -226,7 +226,7 @@ func TestNotUTF8(t *testing.T) {
 func TestTitleBar(t *testing.T) {
 	onMain(func() {
 		state := ui.NewSignal(mygo.DocumentState{Name: "夜航.md"})
-		v := &view{doc: livemd.NewDocument("正文"), file: noFile{}, state: state}
+		v := &view{doc: livemd.NewDocument("正文"), file: noFile{}, state: state, width: ui.NewSignal[float32](640)}
 		tt := ui.NewTester(v.build, 420, 320)
 		defer tt.Close()
 		tt.SetTitleBar(ui.TitleBar{Height: titleBarHeight, Left: 76, Bottom: 28, ControlsLeft: 16})
@@ -258,7 +258,7 @@ func TestTitleBar(t *testing.T) {
 func TestNotice(t *testing.T) {
 	onMain(func() {
 		state := ui.NewSignal(mygo.DocumentState{Name: "夜航.md"})
-		v := &view{doc: livemd.NewDocument("正文"), file: noFile{}, state: state}
+		v := &view{doc: livemd.NewDocument("正文"), file: noFile{}, state: state, width: ui.NewSignal[float32](640)}
 		tt := ui.NewTester(v.build, 420, 320)
 		defer tt.Close()
 		was, _ := tt.Find("Markdown 编辑器")
@@ -300,7 +300,7 @@ func TestPicture(t *testing.T) {
 	d, _ := open(t, "# 夜航\n\n"+strings.Repeat("他抬起头，看见**远处的灯火**一点点亮起来，像是有人在*很慢很慢地*说话。", 3)+"\n\n## 试一试\n\n把光标移进这句话里的 `行内代码`，标记会露出来。\n\n- 第一条\n- 第二条\n")
 	onMain(func() {
 		for _, dark := range []bool{false, true} {
-			v := &view{file: d, doc: d.Content().edit(), state: ui.NewSignal(mygo.DocumentState{Name: "夜航.md", Conflict: true})}
+			v := &view{file: d, doc: d.Content().edit(), state: ui.NewSignal(mygo.DocumentState{Name: "夜航.md", Conflict: true}), width: ui.NewSignal[float32](640)}
 			tt := ui.NewTester(v.build, 860, 680)
 			tt.SetScale(2)
 			tt.SetDark(dark)

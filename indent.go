@@ -2,17 +2,19 @@ package main
 
 import (
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/livemd"
 )
 
-// sheet is an open window's document, and the indent the user chose for it,
-// nil to follow the default.
+// sheet is an open window's document, the indent the user chose for it, nil
+// to follow the default, and how wide the window's text is.
 type sheet struct {
 	file   *mygo.Document[*page]
 	doc    *livemd.Document
 	win    *mygo.Window
 	path   string
 	indent *livemd.Indent
+	width  *ui.Signal[float32]
 }
 
 // sheets are those of the open windows. Use them on the main thread.
@@ -20,8 +22,8 @@ var sheets = map[*mygo.Window]*sheet{}
 
 // addSheet has the document of a new window start its paragraphs as the user
 // chose for its file, or for the document it is a copy of.
-func addSheet(win *mygo.Window, file *mygo.Document[*page], doc *livemd.Document) *sheet {
-	sh := &sheet{file: file, doc: doc, win: win, path: file.State().Path, indent: file.Content().indent}
+func addSheet(win *mygo.Window, file *mygo.Document[*page], v *view) *sheet {
+	sh := &sheet{file: file, doc: v.doc, width: v.width, win: win, path: file.State().Path, indent: file.Content().indent}
 	if in := prefs().indentOf(sh.path); in != nil {
 		sh.indent = in
 	}
@@ -93,13 +95,8 @@ var indentItems = []struct {
 
 const defaultIndentID = "indent-default"
 
-// addIndentMenu adds the Format menu to the app's, before those of the view
-// and the windows. The app is ready.
-func addIndentMenu() {
-	menu := mygo.App.Menu()
-	if menu == nil {
-		return
-	}
+// indentMenu is the item of the Format menu that chooses an indent.
+func indentMenu() *mygo.MenuItem {
 	var items []*mygo.MenuItem
 	for _, it := range indentItems {
 		items = append(items, &mygo.MenuItem{ID: it.id, Label: it.label, Type: mygo.MenuItemRadio, Click: func(_ *mygo.MenuItem, win *mygo.Window) {
@@ -113,14 +110,7 @@ func addIndentMenu() {
 			setDefaultIndent(sh.current())
 		}
 	}})
-	pos := len(menu.Items())
-	for i, it := range menu.Items() {
-		if it.Role == mygo.RoleEditMenu {
-			pos = i + 1
-		}
-	}
-	menu.Insert(pos, &mygo.MenuItem{Role: mygo.RoleFormatMenu, Submenu: []*mygo.MenuItem{{Label: "首行缩进", Submenu: items}}})
-	updateIndentMenu()
+	return &mygo.MenuItem{Label: "首行缩进", Submenu: items}
 }
 
 // updateIndentMenu checks the indent of the focused window's document.
