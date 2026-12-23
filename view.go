@@ -24,10 +24,11 @@ type view struct {
 	state *ui.Signal[mygo.DocumentState]
 	size  *ui.Signal[textSize]
 	find  *finder
+	count *counter
 }
 
 func newView(file file, doc *livemd.Document, state mygo.DocumentState, size textSize) *view {
-	return &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), find: newFinder(doc, file.Changed)}
+	return &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), find: newFinder(doc, file.Changed), count: newCounter(doc)}
 }
 
 var (
@@ -48,6 +49,10 @@ var (
 	quiet = s.Of(button, s.BorderWidth(0), s.Background(s.Transparent), s.Hover(s.Background(s.Palette.SurfacePressed)))
 	name  = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 )
+
+// nameRoom is the room the name of the file has before it leaves the
+// middle.
+const nameRoom = 140
 
 // titleBarHeight is the height of the title bar the page draws.
 const titleBarHeight = 44
@@ -90,15 +95,35 @@ func (v *view) build() {
 }
 
 // titleBar is the top of the page, which moves the window: the name of the
-// file in the middle, clear of the window's controls.
+// file in the middle, clear of the window's controls and of the count at the
+// right.
 func (v *view) titleBar() {
-	bar := ui.Current().TitleBar()
+	bar, win := ui.Current().TitleBar(), ui.Current().Size()
 	ui.Row().DragWindow().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Dynamic(func() s.Attr {
 		b := bar.Get()
-		side := max(b.Left+b.ControlsLeft, b.Right+b.ControlsRight, 16)
-		return s.Of(s.Height(max(b.Height, titleBarHeight)), s.Padding(0, side))
+		left, right := max(b.Left+b.ControlsLeft, 16), max(b.Right+b.ControlsRight, 16)
+		if v.count.shown.Get() {
+			right = b.Right + b.ControlsRight + countRoom
+		}
+		// The same on both sides, as far as that leaves the name room.
+		if room := win.Get().Width - nameRoom; left < right {
+			left = max(left, min(right, room-right))
+		} else {
+			right = max(right, min(left, room-left))
+		}
+		return s.Of(s.Height(max(b.Height, titleBarHeight)), s.Padding(0, right, 0, left))
 	})).Children(func() {
 		ui.Text(func() string { return v.state.Get().Name }).Style(name)
+		ui.Show(v.count.shown.Get, func() {
+			v.count.build(func() float32 { b := bar.Get(); return max(b.Right+b.ControlsRight, 10) })
+		})
+	})
+	// The details are where the finder is: one closes as the other opens.
+	ui.Watch(v.find.asked.Get, func(int, int) { v.count.open.Set(false) })
+	ui.Watch(v.count.open.Get, func(open, _ bool) {
+		if open && v.find.open.Peek() {
+			v.find.close()
+		}
 	})
 }
 

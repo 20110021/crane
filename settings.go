@@ -27,6 +27,9 @@ type settings struct {
 	// FontSize is the text's, one of fontSizes.
 	FontSize float32 `json:"fontSize,omitempty"`
 
+	// HideCount hides the count of the text.
+	HideCount bool `json:"hideCount,omitempty"`
+
 	path string
 }
 
@@ -133,6 +136,12 @@ func (s *settings) fontSize() float32 {
 
 func (s *settings) setFontSize(size float32) {
 	s.FontSize = size
+	s.save()
+}
+
+// setCount shows the count of the text, or hides it.
+func (s *settings) setCount(on bool) {
+	s.HideCount = !on
 	s.save()
 }
 

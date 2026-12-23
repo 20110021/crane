@@ -85,6 +85,7 @@ func openDocuments() *mygo.Documents[*page] {
 
 func openWindow(file *mygo.Document[*page]) *mygo.Window {
 	v := newView(file, file.Content().edit(), file.State(), currentSize())
+	v.count.setShown(!prefs().HideCount)
 	win := mygo.NewWindow(mygo.WindowOptions{
 		Width: 860, Height: 680, MinWidth: 420, MinHeight: 320,
 		// Opens where the user left the last one.
