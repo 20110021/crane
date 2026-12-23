@@ -135,13 +135,13 @@ func TestSaveConverts(t *testing.T) {
 		defer tt.Close()
 		v.sayConverted(p, d.State())
 		tt.Frame()
-		if tt.HasText("已改用 UTF-8 编码保存。") {
+		if tt.HasText("已改用 UTF-8 编码保存") {
 			t.Error("the page says so again")
 		}
 		p.told = false
 		v.sayConverted(p, d.State())
 		tt.Frame()
-		if !tt.HasText("已改用 UTF-8 编码保存。") {
+		if !tt.HasText("已改用 UTF-8 编码保存") {
 			t.Error("the page does not say so")
 		}
 		tt.Key(ui.Cmd, ui.KeyZ)

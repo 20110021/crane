@@ -142,6 +142,6 @@ func openWindow(file *mygo.Document[*page]) *mygo.Window {
 func (v *view) sayConverted(p *page, state mygo.DocumentState) {
 	if p.converted.Load() && !p.told && !state.Edited {
 		p.told = true
-		v.say("已改用 UTF-8 编码保存。")
+		v.say("已改用 UTF-8 编码保存")
 	}
 }

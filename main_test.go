@@ -270,7 +270,7 @@ func TestNotice(t *testing.T) {
 		if now, _ := tt.Find("Markdown 编辑器"); now != was {
 			t.Errorf("the editor went from %+v to %+v", was, now)
 		}
-		for _, label := range []string{"文件已被其他应用程序更改。", "还原", "仍然保存"} {
+		for _, label := range []string{"文件已被其他应用程序更改", "还原", "仍然保存"} {
 			if r, ok := tt.Find(label); !ok || r.X < 104 || r.X+r.W > 404 || r.Y < 160 || r.Y+r.H > 304 {
 				t.Errorf("%s is at %+v, want it at the bottom right", label, r)
 			}

@@ -32,7 +32,7 @@ const (
 var charsetNames = [...]string{"utf-8", "gb18030", "big5", "big5-hkscs", "utf-16le", "utf-16be"}
 
 var (
-	errCharset = errors.New("无法识别文本编码。")
+	errCharset = errors.New("无法识别文本编码")
 	// errCannotEncode is of text with characters its charset has not.
 	errCannotEncode = errors.New("text has characters its encoding cannot write")
 )

@@ -26,7 +26,7 @@ const picturesDir = "images"
 const messageTime = 4 * time.Second
 
 // errPictureFormat refuses pictures that would not show.
-var errPictureFormat = errors.New("不支持的图片格式。")
+var errPictureFormat = errors.New("不支持的图片格式")
 
 // insertPictures puts pictures the user pasted, dropped or chose into the
 // page, once it has a file for them to be beside. Call it on the main
@@ -38,7 +38,7 @@ func (v *view) insertPictures(in livemd.Images) {
 		defer v.inserting.Unlock()
 		if v.file.State().Path == "" {
 			if err := v.file.Save(); err != nil && !errors.Is(err, mygo.ErrCanceled) {
-				c.Post(func() { v.say("无法插入图片。") })
+				c.Post(func() { v.say("无法插入图片") })
 				return
 			}
 		}
@@ -70,7 +70,7 @@ func (v *view) insertPictures(in livemd.Images) {
 			case errors.Is(failed, errPictureFormat):
 				v.say(errPictureFormat.Error())
 			case failed != nil:
-				v.say("无法插入图片。")
+				v.say("无法插入图片")
 			}
 		})
 	}()

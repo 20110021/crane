@@ -146,7 +146,7 @@ func (v *view) titleBar() {
 // the page has changes too.
 func (v *view) conflict() {
 	ui.Column().Style(notice, raised()).Role(ui.RoleAlert).Children(func() {
-		ui.Text("文件已被其他应用程序更改。").Style(s.FontSize(13))
+		ui.Text("文件已被其他应用程序更改").Style(s.FontSize(13))
 		ui.Row().Style(choices).Children(func() {
 			ui.Button("还原").Style(quiet).OnClick(func() { go v.file.Revert() })
 			ui.PrimaryButton("仍然保存").Style(button).OnClick(func() { go v.file.SaveAnyway() })

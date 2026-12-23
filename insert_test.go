@@ -100,11 +100,11 @@ func TestInsertRefused(t *testing.T) {
 	from := filepath.Join(t.TempDir(), "a.heic")
 	write(t, from, "heic")
 	inserting(t, d, func(tt *ui.Tester, v *view) { tt.DropFiles(ui.Point{X: 430, Y: 600}, from) }, func(tt *ui.Tester, v *view) bool {
-		if !tt.HasText("不支持的图片格式。") {
+		if !tt.HasText("不支持的图片格式") {
 			return false
 		}
 		tt.Advance(messageTime + time.Second)
-		if tt.HasText("不支持的图片格式。") || v.doc.Text() != "上文" {
+		if tt.HasText("不支持的图片格式") || v.doc.Text() != "上文" {
 			t.Error("the message stays, or the text changed")
 		}
 		return true
@@ -113,7 +113,7 @@ func TestInsertRefused(t *testing.T) {
 	write(t, filepath.Join(filepath.Dir(path), "images"), "")
 	write(t, from+".png", pngOf(10))
 	inserting(t, d, func(tt *ui.Tester, v *view) { tt.DropFiles(ui.Point{X: 430, Y: 600}, from+".png") }, func(tt *ui.Tester, v *view) bool {
-		return tt.HasText("无法插入图片。")
+		return tt.HasText("无法插入图片")
 	})
 }
 
