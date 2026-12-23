@@ -160,3 +160,34 @@ func TestTabIndentsWhatIsSaved(t *testing.T) {
 		t.Errorf("the file has %q", got)
 	}
 }
+
+func TestTidyIndents(t *testing.T) {
+	fresh(t)
+	const src = "第一章\n\n    一\n\n\t二\n　　\n　　三\n"
+	d, path := open(t, src)
+	click(t, d, tidyIndentsID)
+	wait(t, "the edit", d.IsEdited)
+	if err := d.Save(); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := read(t, path), "第一章\n\n　　一\n\n　　二\n\n　　三\n"; got != want {
+		t.Errorf("the file has %q, want %q", got, want)
+	}
+	onMain(func() {
+		doc := livemd.NewDocument(src)
+		doc.SetIndent(livemd.IndentAuto)
+		v := newView(noFile{}, doc, mygo.DocumentState{}, currentSize())
+		tt := ui.NewTester(v.build, 860, 680)
+		defer tt.Close()
+		for _, want := range []string{"已整理 3 段", "没有需要整理的缩进"} {
+			v.tidyIndents()
+			tt.Frame()
+			if !tt.HasText(want) {
+				t.Errorf("does not say %s", want)
+			}
+		}
+		if got, want := doc.Text(), "第一章\n\n一\n\n二\n\n三\n"; got != want {
+			t.Errorf("the text is %q, want %q", got, want)
+		}
+	})
+}

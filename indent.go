@@ -97,7 +97,10 @@ var indentItems = []struct {
 	{"indent-tab", "Tab 缩进", livemd.IndentTyped},
 }
 
-const defaultIndentID = "indent-default"
+const (
+	defaultIndentID = "indent-default"
+	tidyIndentsID   = "tidy-indents"
+)
 
 // indentMenu is the item of the Format menu that chooses an indent.
 func indentMenu() *mygo.MenuItem {
@@ -113,8 +116,27 @@ func indentMenu() *mygo.MenuItem {
 		if sh := sheets[win]; sh != nil {
 			setDefaultIndent(sh.current())
 		}
+	}}, mygo.Separator(), &mygo.MenuItem{ID: tidyIndentsID, Label: "整理现有缩进", Click: func(_ *mygo.MenuItem, win *mygo.Window) {
+		if sh := sheets[win]; sh != nil {
+			win.Update(sh.view.tidyIndents)
+		}
 	}})
 	return &mygo.MenuItem{Label: "首行缩进", Submenu: items}
+}
+
+// tidyIndents has the paragraphs that spaces or tabs indent start as the
+// document's do, and says how many did not.
+func (v *view) tidyIndents() {
+	n, changed := v.doc.TidyIndents()
+	if changed {
+		v.file.Changed()
+	}
+	switch {
+	case n > 0:
+		v.say("已整理 " + grouped(n) + " 段")
+	case !changed:
+		v.say("没有需要整理的缩进")
+	}
 }
 
 // updateIndentMenu checks the indent of the focused window's document.
@@ -134,8 +156,10 @@ func updateIndentMenu() {
 			it.SetChecked(true)
 		}
 	}
-	if it := menu.ItemByID(insertPictureID); it.IsEnabled() != (sh != nil) {
-		it.SetEnabled(sh != nil)
+	for _, id := range []string{insertPictureID, tidyIndentsID} {
+		if it := menu.ItemByID(id); it.IsEnabled() != (sh != nil) {
+			it.SetEnabled(sh != nil)
+		}
 	}
 	it := menu.ItemByID(defaultIndentID)
 	if on := sh != nil && sh.current() != prefs().indent(); it.IsEnabled() != on {
