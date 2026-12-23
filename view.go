@@ -22,8 +22,7 @@ type view struct {
 	file  file
 	doc   *livemd.Document
 	state *ui.Signal[mygo.DocumentState]
-	// width is the most the lines take, 0 for all there is.
-	width *ui.Signal[float32]
+	size  *ui.Signal[textSize]
 }
 
 var (
@@ -63,8 +62,10 @@ func (v *view) build() {
 	ui.Column().Style(paper).Children(func() {
 		v.titleBar()
 		livemd.Editor(v.doc, livemd.Options{
-			Label:    "Markdown 编辑器",
-			FontSize: fontSize, LineHeight: 1.8, MaxWidthFunc: v.width.Get, PaddingX: 32, PaddingY: 32,
+			Label:         "Markdown 编辑器",
+			FontSizeFunc:  func() float32 { return v.size.Get().font },
+			LineCharsFunc: func() int { return v.size.Get().chars },
+			LineHeight:    1.8, PaddingX: 32, PaddingY: 32,
 			Theme:    livemd.Theme{Headings: headings, StrongWeight: 600},
 			OnChange: v.file.Changed,
 		}).Style(writer).Focus()

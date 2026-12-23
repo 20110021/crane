@@ -24,6 +24,8 @@ type settings struct {
 
 	// Width names how wide the text is, one of textWidths.
 	Width string `json:"width,omitempty"`
+	// FontSize is the text's, one of fontSizes.
+	FontSize float32 `json:"fontSize,omitempty"`
 
 	path string
 }
@@ -118,6 +120,19 @@ func (s *settings) width() string {
 
 func (s *settings) setWidth(name string) {
 	s.Width = name
+	s.save()
+}
+
+// fontSize returns how large the text is.
+func (s *settings) fontSize() float32 {
+	if slices.Contains(fontSizes, s.FontSize) {
+		return s.FontSize
+	}
+	return defaultFontSize
+}
+
+func (s *settings) setFontSize(size float32) {
+	s.FontSize = size
 	s.save()
 }
 

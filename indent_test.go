@@ -17,7 +17,8 @@ func fresh(t *testing.T) {
 	onMain(func() {
 		s, was := prefs(), *prefs()
 		*s = settings{path: filepath.Join(t.TempDir(), "settings.json")}
-		t.Cleanup(func() { onMain(func() { *s = was }) })
+		resize()
+		t.Cleanup(func() { onMain(func() { *s = was; resize() }) })
 	})
 }
 

@@ -84,7 +84,7 @@ func openDocuments() *mygo.Documents[*page] {
 }
 
 func openWindow(file *mygo.Document[*page]) *mygo.Window {
-	v := &view{file: file, doc: file.Content().edit(), state: ui.NewSignal(file.State()), width: ui.NewSignal(textWidth())}
+	v := &view{file: file, doc: file.Content().edit(), state: ui.NewSignal(file.State()), size: ui.NewSignal(currentSize())}
 	win := mygo.NewWindow(mygo.WindowOptions{
 		Width: 860, Height: 680, MinWidth: 420, MinHeight: 320,
 		// Opens where the user left the last one.
