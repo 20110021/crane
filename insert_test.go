@@ -151,4 +151,7 @@ func TestInsertMenu(t *testing.T) {
 		onMain(func() { ok = d.Content().source() == "上文\n![](images/a.png)\n" })
 		return ok
 	})
+	if o := apptest.Dialogs()[0].Open; len(o.Filters) != 1 || o.Filters[0].Name != "图片" {
+		t.Errorf("the dialog filters %+v", o.Filters)
+	}
 }

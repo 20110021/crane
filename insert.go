@@ -9,8 +9,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
-	"slices"
 	"strings"
 	"time"
 
@@ -217,11 +215,7 @@ func (v *view) choosePictures(win *mygo.Window) func() {
 	return func() {
 		place := v.doc.CaretPlace()
 		go func() {
-			opts := mygo.OpenDialogOptions{Parent: win, Multiple: true}
-			if runtime.GOOS == "darwin" {
-				// Elsewhere the dialog shows a filter's name.
-				opts.Filters = []mygo.FileFilter{{Extensions: slices.Clone(pictureTypes)}}
-			}
+			opts := mygo.OpenDialogOptions{Parent: win, Multiple: true, Filters: []mygo.FileFilter{{Name: "图片", Extensions: pictureTypes}}}
 			files, err := mygo.Dialog.Open(opts)
 			if err != nil || len(files) == 0 {
 				return
