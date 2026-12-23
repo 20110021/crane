@@ -1,10 +1,33 @@
 {
   "name": "Crane",
-  "identifier": "com.example.crane",
+  "identifier": "io.github.20110021.crane",
   "version": "0.1.0",
   "out": "build",
   "fileAssociations": [
     { "ext": ["md", "markdown"], "name": "Markdown 文稿", "mimeType": "text/markdown" },
     { "ext": ["txt"], "name": "纯文本", "mimeType": "text/plain" }
-  ]
+  ],
+  "macos": {
+    "icon": "icons/AppIcon.icns",
+    "infoPlist": {
+      "CFBundleDevelopmentRegion": "zh-Hans",
+      "CFBundleLocalizations": ["zh-Hans"],
+      "CFBundleDocumentTypes": [
+        {
+          "CFBundleTypeName": "Markdown 文稿",
+          "CFBundleTypeRole": "Editor",
+          "LSHandlerRank": "Alternate",
+          "LSItemContentTypes": ["net.daringfireball.markdown"],
+          "CFBundleTypeExtensions": ["md", "markdown"]
+        },
+        {
+          "CFBundleTypeName": "纯文本",
+          "CFBundleTypeRole": "Editor",
+          "LSHandlerRank": "Alternate",
+          "LSItemContentTypes": ["public.plain-text"],
+          "CFBundleTypeExtensions": ["txt"]
+        }
+      ]
+    }
+  }
 }
