@@ -290,9 +290,11 @@ func TestNotice(t *testing.T) {
 // noFile is the file of a view that saves nothing.
 type noFile struct{}
 
-func (noFile) Changed()          {}
-func (noFile) Revert() error     { return nil }
-func (noFile) SaveAnyway() error { return nil }
+func (noFile) Changed()                  {}
+func (noFile) Revert() error             { return nil }
+func (noFile) SaveAnyway() error         { return nil }
+func (noFile) Save() error               { return nil }
+func (noFile) State() mygo.DocumentState { return mygo.DocumentState{} }
 
 // TestPicture writes how the window looks to the directory CRANE_PICTURES.
 func TestPicture(t *testing.T) {

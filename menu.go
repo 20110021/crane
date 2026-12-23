@@ -15,7 +15,7 @@ func setMenu() {
 	items := []*mygo.MenuItem{
 		{Role: mygo.RoleFileMenu},
 		editMenu(),
-		{Role: mygo.RoleFormatMenu, Submenu: []*mygo.MenuItem{{Role: mygo.RoleBold}, {Role: mygo.RoleItalic}, mygo.Separator(), indentMenu()}},
+		{Role: mygo.RoleFormatMenu, Submenu: []*mygo.MenuItem{{Role: mygo.RoleBold}, {Role: mygo.RoleItalic}, mygo.Separator(), indentMenu(), mygo.Separator(), insertPictureItem()}},
 		{Role: mygo.RoleViewMenu, Submenu: view},
 	}
 	if runtime.GOOS == "darwin" {

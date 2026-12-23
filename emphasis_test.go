@@ -17,7 +17,7 @@ func TestFormatMenu(t *testing.T) {
 				}
 			}
 		}
-		if len(labels) != 4 || labels[0] != "粗体 CmdOrCtrl+B" || labels[1] != "斜体 CmdOrCtrl+I" {
+		if len(labels) != 6 || labels[5] != "插入图片… " || labels[0] != "粗体 CmdOrCtrl+B" || labels[1] != "斜体 CmdOrCtrl+I" {
 			t.Errorf("the Format menu has %q", labels)
 		}
 	})

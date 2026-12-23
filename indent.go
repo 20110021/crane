@@ -13,6 +13,7 @@ type sheet struct {
 	file   *mygo.Document[*page]
 	doc    *livemd.Document
 	win    *mygo.Window
+	view   *view
 	path   string
 	indent *livemd.Indent
 	size   *ui.Signal[textSize]
@@ -26,7 +27,7 @@ var sheets = map[*mygo.Window]*sheet{}
 // addSheet has the document of a new window start its paragraphs as the user
 // chose for its file, or for the document it is a copy of.
 func addSheet(win *mygo.Window, file *mygo.Document[*page], v *view) *sheet {
-	sh := &sheet{file: file, doc: v.doc, size: v.size, find: v.find, count: v.count, win: win, path: file.State().Path, indent: file.Content().indent}
+	sh := &sheet{view: v, file: file, doc: v.doc, size: v.size, find: v.find, count: v.count, win: win, path: file.State().Path, indent: file.Content().indent}
 	if in := prefs().indentOf(sh.path); in != nil {
 		sh.indent = in
 	}
@@ -132,6 +133,9 @@ func updateIndentMenu() {
 		if on := sh != nil && sh.current() == x.indent; on && !it.IsChecked() {
 			it.SetChecked(true)
 		}
+	}
+	if it := menu.ItemByID(insertPictureID); it.IsEnabled() != (sh != nil) {
+		it.SetEnabled(sh != nil)
 	}
 	it := menu.ItemByID(defaultIndentID)
 	if on := sh != nil && sh.current() != prefs().indent(); it.IsEnabled() != on {

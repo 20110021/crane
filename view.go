@@ -1,6 +1,7 @@
 package main
 
 import (
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -14,6 +15,8 @@ type file interface {
 	Changed()
 	Revert() error
 	SaveAnyway() error
+	Save() error
+	State() mygo.DocumentState
 }
 
 // view is what a window shows: the editor of a document, and a notice when
@@ -25,10 +28,18 @@ type view struct {
 	size  *ui.Signal[textSize]
 	find  *finder
 	count *counter
+	// context is the window's, for other goroutines.
+	context *ui.Context
+	// message is what the page says for a while, and unsay stops the timer
+	// that ends it.
+	message *ui.Signal[string]
+	unsay   func()
+	// inserting is held while pictures are being inserted.
+	inserting sync.Mutex
 }
 
 func newView(file file, doc *livemd.Document, state mygo.DocumentState, size textSize) *view {
-	return &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), find: newFinder(doc, file.Changed), count: newCounter(doc)}
+	return &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), find: newFinder(doc, file.Changed), count: newCounter(doc), message: ui.NewSignal("")}
 }
 
 var (
@@ -69,6 +80,7 @@ var headings = [6]livemd.HeadingStyle{
 
 func (v *view) build() {
 	followTheme()
+	v.context = ui.Current()
 	ui.Column().Style(paper).Children(func() {
 		v.titleBar()
 		v.find.editor = livemd.Editor(v.doc, livemd.Options{
@@ -80,6 +92,7 @@ func (v *view) build() {
 			Search:       v.find.search,
 			CoverFunc:    v.find.cover,
 			ImageDirFunc: v.pictureDir, ImageErrorFunc: pictureError,
+			OnImages: v.insertPictures,
 			OnChange: v.file.Changed,
 			OnKey: func(key ui.Key, mods ui.Modifiers) bool {
 				if key != ui.KeyEscape || mods != 0 || !v.find.open.Peek() {
@@ -92,6 +105,7 @@ func (v *view) build() {
 		v.find.editor.Focus()
 		ui.Show(v.find.open.Get, v.find.build)
 		ui.Show(func() bool { return v.state.Get().Conflict }, v.conflict)
+		ui.Show(func() bool { return v.message.Get() != "" }, v.messageCard)
 	})
 }
 
@@ -131,18 +145,26 @@ func (v *view) titleBar() {
 // conflict asks which text to keep once another app changed the file while
 // the page has changes too.
 func (v *view) conflict() {
-	c := ui.Current()
-	ui.Column().Style(notice, s.Dynamic(func() s.Attr {
-		// Raised over dark paper by being lighter, over white by its shadow.
-		if c.Theme().Dark {
-			return s.Background(s.Palette.SurfaceHover)
-		}
-		return s.Background(s.Palette.Surface)
-	})).Role(ui.RoleAlert).Children(func() {
+	ui.Column().Style(notice, raised()).Role(ui.RoleAlert).Children(func() {
 		ui.Text("文件已被其他应用程序更改。").Style(s.FontSize(13))
 		ui.Row().Style(choices).Children(func() {
 			ui.Button("还原").Style(quiet).OnClick(func() { go v.file.Revert() })
 			ui.PrimaryButton("仍然保存").Style(button).OnClick(func() { go v.file.SaveAnyway() })
 		})
+	})
+}
+
+// conflictHeight is how high the notice of a conflict is.
+const conflictHeight = 84
+
+// raised is the background of what floats over the page: over dark paper
+// lighter, over white it is its shadow that raises it.
+func raised() s.Attr {
+	c := ui.Current()
+	return s.Dynamic(func() s.Attr {
+		if c.Theme().Dark {
+			return s.Background(s.Palette.SurfaceHover)
+		}
+		return s.Background(s.Palette.Surface)
 	})
 }
