@@ -25,6 +25,7 @@ func TestMain(m *testing.M) {
 	}
 	mygo.App.SetPath(mygo.PathUserData, dir)
 	files = openDocuments()
+	mygo.App.OnReady(func() { mygo.App.SetLanguages("zh-Hans") }) // as main has it
 	mygo.App.OnReady(setMenu)
 	code := apptest.Run(m)
 	os.RemoveAll(dir)
