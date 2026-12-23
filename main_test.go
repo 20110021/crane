@@ -211,12 +211,12 @@ func TestConflict(t *testing.T) {
 	}
 }
 
-// A file that is not UTF-8 does not open, as saving would spoil it.
-func TestNotUTF8(t *testing.T) {
+// A file whose encoding is unknown does not open, as saving would spoil it.
+func TestUnknownCharset(t *testing.T) {
 	apptest.Reset()
-	path := filepath.Join(t.TempDir(), "gbk.txt")
-	write(t, path, "\xd2\xb9\xba\xbd")
-	if _, err := files.Open(path); !errors.Is(err, errNotUTF8) {
+	path := filepath.Join(t.TempDir(), "a.txt")
+	write(t, path, "\xd2\xb9\xff\xba")
+	if _, err := files.Open(path); !errors.Is(err, errCharset) {
 		t.Errorf("opened with %v", err)
 	}
 }

@@ -1,9 +1,8 @@
 package main
 
 import (
-	"errors"
 	"io"
-	"unicode/utf8"
+	"sync/atomic"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -18,24 +17,38 @@ type page struct {
 	// indent is how the user chose its paragraphs to start, which a copy
 	// of the document takes along, or nil.
 	indent *livemd.Indent
+	// charset is what its file is in. converted says that it was written in
+	// UTF-8 instead, as it came to have characters the charset has not, and
+	// told that the user knows.
+	charset   charset
+	converted atomic.Bool
+	told      bool
+	// of is the page this is a snapshot of, until a window shows it.
+	of *page
 }
-
-// errNotUTF8 refuses files whose text Crane would spoil by saving it.
-var errNotUTF8 = errors.New("不支持的文本编码。仅支持 UTF-8。")
 
 func readPage(r io.Reader) (*page, error) {
 	b, err := io.ReadAll(r)
 	if err != nil {
 		return nil, err
 	}
-	if !utf8.Valid(b) {
-		return nil, errNotUTF8
+	text, c, err := decode(b)
+	if err != nil {
+		return nil, err
 	}
-	return &page{text: string(b)}, nil
+	return &page{text: text, charset: c}, nil
 }
 
 func writePage(w io.Writer, p *page) error {
-	_, err := io.WriteString(w, p.source())
+	s := p.source()
+	b, err := encode(s, p.charset)
+	if err != nil {
+		b = []byte(s)
+		if p.of != nil {
+			p.of.converted.Store(true)
+		}
+	}
+	_, err = w.Write(b)
 	return err
 }
 
@@ -48,10 +61,17 @@ func (p *page) source() string {
 }
 
 // snapshot is p as it is now, which later edits leave alone.
-func (p *page) snapshot() *page { return &page{text: p.source(), indent: p.indent} }
+func (p *page) snapshot() *page {
+	c := p.charset
+	if p.converted.Load() {
+		c = utf8Charset
+	}
+	return &page{text: p.source(), indent: p.indent, charset: c, of: p}
+}
 
 // edit returns the document of p, for an editor.
 func (p *page) edit() *livemd.Document {
+	p.of = nil
 	if p.doc == nil {
 		p.doc, p.text = livemd.NewDocument(p.text), ""
 	}
@@ -80,6 +100,9 @@ func openDocuments() *mygo.Documents[*page] {
 		Write:    writePage,
 		Snapshot: (*page).snapshot,
 		Window:   openWindow,
+
+		ReadRecovery:  readRecovery,
+		WriteRecovery: writeRecovery,
 	})
 }
 
@@ -105,8 +128,20 @@ func openWindow(file *mygo.Document[*page]) *mygo.Window {
 		})
 	})
 	file.OnStateChange(func(s mygo.DocumentState) {
-		win.Update(func() { v.state.Set(s) })
+		win.Update(func() {
+			v.state.Set(s)
+			v.sayConverted(file.Content(), s)
+		})
 		sh.moved(s.Path)
 	})
 	return win
+}
+
+// sayConverted says that p was saved in UTF-8 rather than in the charset its
+// file was in, once it is.
+func (v *view) sayConverted(p *page, state mygo.DocumentState) {
+	if p.converted.Load() && !p.told && !state.Edited {
+		p.told = true
+		v.say("已改用 UTF-8 编码保存。")
+	}
 }
