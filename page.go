@@ -104,12 +104,10 @@ func (p *page) edit() *livemd.Document {
 	return p.doc
 }
 
-// reload has doc, which an editor shows, take what p was read as, its caret
-// where it was as far as the text goes.
+// reload has doc, which an editor shows, take what p was read as. What the
+// user reads, and the caret, stay with their text.
 func (p *page) reload(doc *livemd.Document) {
-	_, caret := doc.Selection()
-	doc.SetText(p.source())
-	doc.SetSelection(caret, caret)
+	doc.Reload(p.source())
 	p.doc, p.text = doc, ""
 }
 

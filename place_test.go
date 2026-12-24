@@ -2,6 +2,7 @@ package main
 
 import (
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -58,6 +59,51 @@ func TestPlaceIsRemembered(t *testing.T) {
 			t.Errorf("the settings have %+v", s.Files)
 		}
 	})
+}
+
+// Another program changing the file leaves what the user reads where it is.
+func TestReloadKeepsThePlace(t *testing.T) {
+	fresh(t)
+	var lines []string
+	for i := range 300 {
+		lines = append(lines, "第 "+strconv.Itoa(i)+" 段。海风从窗外吹进来。")
+	}
+	src := strings.Join(lines, "\r\n")
+	at := func(s, line string) int {
+		return len([]rune(strings.ReplaceAll(s[:strings.Index(s, line)], "\r", "")))
+	}
+	for _, name := range []string{"note.md", "note.txt"} {
+		path := filepath.Join(t.TempDir(), name)
+		write(t, path, src)
+		onMain(func() { prefs().setPlaceOf(path, place{Caret: at(src, lines[20]) + 2, Top: at(src, lines[150])}) })
+		d, err := files.Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d.Window().CapturePage()
+		// Paragraphs come before the caret, between it and the view, and in view.
+		now := strings.Replace(src, lines[3], "新的一段。\r\n"+lines[3], 1)
+		now = strings.Replace(now, lines[100]+"\r\n"+lines[101]+"\r\n", "改过。\r\n", 1)
+		now = strings.Replace(now, lines[153], "又一段。\r\n"+lines[153], 1)
+		write(t, path, now)
+		onMain(func() { d.Window().Focus() }) // which looks at the file
+		wait(t, "the new text", func() (ok bool) {
+			onMain(func() { ok = d.Content().source() == now && d.Content().doc != nil })
+			return ok
+		})
+		d.Window().CapturePage()
+		onMain(func() {
+			want := place{Caret: at(now, lines[20]) + 2, Top: at(now, lines[150])}
+			got := sheets[d.Window()].view.place()
+			if got.Caret != want.Caret || got.Top != want.Top || got.Above > 0.05 {
+				t.Errorf("%s: read again it is at %+v, want %+v", name, got, want)
+			}
+		})
+		if d.IsEdited() {
+			t.Errorf("%s: read again it is edited", name)
+		}
+		destroy(d)
+	}
 }
 
 // The page itself: scrolled, left and opened again it shows the same.
