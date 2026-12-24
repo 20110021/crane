@@ -84,7 +84,6 @@ func (v *view) build() {
 	ui.Column().Style(paper).Children(func() {
 		v.titleBar()
 		v.find.editor = livemd.Editor(v.doc, livemd.Options{
-			Label:         "Markdown 编辑器",
 			FontSizeFunc:  func() float32 { return v.size.Get().font },
 			LineCharsFunc: func() int { return v.size.Get().chars },
 			LineHeight:    1.8, PaddingX: 32, PaddingY: 32,
@@ -101,6 +100,11 @@ func (v *view) build() {
 				v.find.close()
 				return true
 			},
+		}).Label(func() string {
+			if v.doc.Plain() {
+				return "文本编辑器"
+			}
+			return "Markdown 编辑器"
 		}).Style(writer)
 		v.find.editor.Focus()
 		ui.Show(v.find.open.Get, v.find.build)

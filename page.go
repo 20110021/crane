@@ -2,6 +2,9 @@ package main
 
 import (
 	"io"
+	"path/filepath"
+	"slices"
+	"strings"
 	"sync/atomic"
 
 	"github.com/egoist/mygo"
@@ -14,9 +17,11 @@ import (
 type page struct {
 	text string
 	doc  *livemd.Document
-	// indent is how the user chose its paragraphs to start, which a copy
-	// of the document takes along, or nil.
+	// indent is how the user chose its paragraphs to start, or nil, and
+	// plain says it is plain text, not Markdown. A copy of the document
+	// takes them along.
 	indent *livemd.Indent
+	plain  bool
 	// charset is what its file is in. converted says that it was written in
 	// UTF-8 instead, as it came to have characters the charset has not, and
 	// told that the user knows.
@@ -25,6 +30,26 @@ type page struct {
 	told      bool
 	// of is the page this is a snapshot of, until a window shows it.
 	of *page
+}
+
+// markdownTypes are the extensions of Markdown files. Any other file is plain
+// text, which shows as it is written.
+var markdownTypes = []string{"md", "markdown"}
+
+func isPlain(path string) bool {
+	ext := strings.TrimPrefix(filepath.Ext(path), ".")
+	return !slices.ContainsFunc(markdownTypes, func(e string) bool { return strings.EqualFold(e, ext) })
+}
+
+// named has p be what the name of its file says, Markdown or plain text. One
+// without a file stays as it is.
+func (p *page) named(path string) {
+	if path != "" {
+		p.plain = isPlain(path)
+	}
+	if p.doc != nil {
+		p.doc.SetPlain(p.plain)
+	}
 }
 
 func readPage(r io.Reader) (*page, error) {
@@ -66,7 +91,7 @@ func (p *page) snapshot() *page {
 	if p.converted.Load() {
 		c = utf8Charset
 	}
-	return &page{text: p.source(), indent: p.indent, charset: c, of: p}
+	return &page{text: p.source(), indent: p.indent, plain: p.plain, charset: c, of: p}
 }
 
 // edit returns the document of p, for an editor.
@@ -74,6 +99,7 @@ func (p *page) edit() *livemd.Document {
 	p.of = nil
 	if p.doc == nil {
 		p.doc, p.text = livemd.NewDocument(p.text), ""
+		p.doc.SetPlain(p.plain)
 	}
 	return p.doc
 }
@@ -87,12 +113,12 @@ func (p *page) reload(doc *livemd.Document) {
 	p.doc, p.text = doc, ""
 }
 
-// openDocuments has the app open, save and recover Markdown files, each in
-// a window of its own.
+// openDocuments has the app open, save and recover Markdown and text files,
+// each in a window of its own.
 func openDocuments() *mygo.Documents[*page] {
 	return mygo.NewDocuments(mygo.DocumentsOptions[*page]{
 		Types: []mygo.DocumentType{
-			{Name: "Markdown 文稿", Extensions: []string{"md", "markdown"}},
+			{Name: "Markdown 文稿", Extensions: markdownTypes},
 			{Name: "纯文本", Extensions: []string{"txt"}},
 		},
 		New:      func() *page { return &page{} },
@@ -107,6 +133,7 @@ func openDocuments() *mygo.Documents[*page] {
 }
 
 func openWindow(file *mygo.Document[*page]) *mygo.Window {
+	file.Content().named(file.State().Path)
 	v := newView(file, file.Content().edit(), file.State(), currentSize())
 	v.count.setShown(!prefs().HideCount)
 	win := mygo.NewWindow(mygo.WindowOptions{

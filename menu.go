@@ -6,6 +6,11 @@ import (
 	"github.com/egoist/mygo"
 )
 
+const (
+	boldID   = "bold"
+	italicID = "italic"
+)
+
 // setMenu sets the app's menu: the usual one, with the Format menu and what
 // Crane adds to the Edit and View menus. The app is ready.
 func setMenu() {
@@ -15,7 +20,7 @@ func setMenu() {
 	items := []*mygo.MenuItem{
 		{Role: mygo.RoleFileMenu},
 		editMenu(),
-		{Role: mygo.RoleFormatMenu, Submenu: []*mygo.MenuItem{{Role: mygo.RoleBold}, {Role: mygo.RoleItalic}, mygo.Separator(), indentMenu(), mygo.Separator(), insertPictureItem()}},
+		{Role: mygo.RoleFormatMenu, Submenu: []*mygo.MenuItem{{ID: boldID, Role: mygo.RoleBold}, {ID: italicID, Role: mygo.RoleItalic}, mygo.Separator(), indentMenu(), mygo.Separator(), insertPictureItem()}},
 		{Role: mygo.RoleViewMenu, Submenu: view},
 	}
 	if runtime.GOOS == "darwin" {

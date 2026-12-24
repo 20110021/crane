@@ -1,7 +1,7 @@
 // Crane is a light text editor for Markdown files, which it shows as they
-// read while they are written.
+// read while they are written, and for plain text, which it shows as it is.
 //
-//	go run . [file.md…]
+//	go run . [file.md…] [file.txt…]
 package main
 
 import (

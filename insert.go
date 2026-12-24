@@ -46,6 +46,10 @@ func (v *view) insertPictures(in livemd.Images) {
 		if path == "" {
 			return // the user chose not to save it
 		}
+		if isPlain(path) {
+			c.Post(func() { v.say("无法插入图片") }) // plain text has none
+			return
+		}
 		var addresses []string
 		var failed error
 		keep := func(a string, err error) {

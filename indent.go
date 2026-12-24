@@ -51,9 +51,12 @@ func (sh *sheet) current() livemd.Indent {
 	return prefs().indent()
 }
 
-// apply has the document start its paragraphs so, and its copies too.
+// apply has the document start its paragraphs so, and be Markdown or plain
+// text as its file is, and its copies too.
 func (sh *sheet) apply() {
-	sh.file.Content().indent = sh.indent
+	p := sh.file.Content()
+	p.indent = sh.indent
+	p.named(sh.path)
 	sh.doc.SetIndent(sh.current())
 }
 
@@ -66,7 +69,7 @@ func (sh *sheet) choose(in livemd.Indent) {
 }
 
 // moved takes the document's file, which a save or a new name may change,
-// and what was chosen with it.
+// what was chosen with it, and what the file is.
 func (sh *sheet) moved(path string) {
 	if path == sh.path {
 		return
@@ -75,6 +78,10 @@ func (sh *sheet) moved(path string) {
 	if sh.indent != nil {
 		prefs().setIndentOf(path, *sh.indent)
 	}
+	sh.win.Update(func() {
+		sh.apply()
+		updateIndentMenu() // of what the file is now
+	})
 }
 
 // setDefaultIndent has the documents the user chose nothing for, open or
@@ -139,7 +146,8 @@ func (v *view) tidyIndents() {
 	}
 }
 
-// updateIndentMenu checks the indent of the focused window's document.
+// updateIndentMenu checks the indent of the focused window's document, and
+// enables what the Format menu does to it.
 func updateIndentMenu() {
 	menu := mygo.App.Menu()
 	if menu == nil || menu.ItemByID(defaultIndentID) == nil {
@@ -156,9 +164,10 @@ func updateIndentMenu() {
 			it.SetChecked(true)
 		}
 	}
-	for _, id := range []string{insertPictureID, tidyIndentsID} {
-		if it := menu.ItemByID(id); it.IsEnabled() != (sh != nil) {
-			it.SetEnabled(sh != nil)
+	markdown := sh != nil && !sh.doc.Plain()
+	for id, on := range map[string]bool{tidyIndentsID: sh != nil, boldID: markdown, italicID: markdown, insertPictureID: markdown} {
+		if it := menu.ItemByID(id); it.IsEnabled() != on {
+			it.SetEnabled(on)
 		}
 	}
 	it := menu.ItemByID(defaultIndentID)
