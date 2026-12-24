@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo"
@@ -26,7 +27,7 @@ func TestLinkedFile(t *testing.T) {
 		{"./第%20三章.md", "第 三章.md"},
 		{"a#b.TXT", "a#b.TXT"},
 		{filepath.Join(dir, "第 三章.md"), "第 三章.md"},
-		{"file://" + filepath.ToSlash(dir) + "/第%20三章.md", "第 三章.md"},
+		{"file:///" + strings.TrimPrefix(filepath.ToSlash(dir), "/") + "/第%20三章.md", "第 三章.md"},
 		{"none.md", ""}, {"run.sh", ""}, {"dir.md", ""}, {"#开头", ""}, {"", ""}, {"//server/a.md", ""},
 	} {
 		got, err := linkedFile(dir, c.address)

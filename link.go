@@ -47,7 +47,11 @@ func (v *view) openLink(address string) {
 // the folder dir: as it is written, or with its %20s unescaped.
 func linkedFile(dir, address string) (string, error) {
 	if u, err := url.Parse(address); err == nil && strings.EqualFold(u.Scheme, "file") && (u.Host == "" || u.Host == "localhost") {
-		return textFile(filepath.FromSlash(u.Path))
+		path := filepath.FromSlash(u.Path)
+		if p := path[min(1, len(path)):]; filepath.VolumeName(p) != "" {
+			path = p // C:\… of file:///C:/…
+		}
+		return textFile(path)
 	}
 	bare, _, _ := strings.Cut(address, "#") // the part of the file it is to
 	names := []string{address, bare}
