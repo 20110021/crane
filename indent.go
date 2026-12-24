@@ -32,6 +32,7 @@ func addSheet(win *mygo.Window, file *mygo.Document[*page], v *view) *sheet {
 		sh.indent = in
 	}
 	sheets[win] = sh
+	v.chrome.controls = func(opacity float32) { win.SetWindowButtonsOpacity(float64(opacity)) }
 	sh.apply()
 	focused := 0
 	win.OnFocus(func() {

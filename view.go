@@ -28,6 +28,8 @@ type view struct {
 	size  *ui.Signal[textSize]
 	find  *finder
 	count *counter
+	// chrome is what is around the text.
+	chrome *chrome
 	// viewport is what the window shows of the document.
 	viewport *livemd.Viewport
 	// source is whether the window shows the source of its Markdown, and
@@ -44,7 +46,7 @@ type view struct {
 }
 
 func newView(file file, doc *livemd.Document, state mygo.DocumentState, size textSize) *view {
-	v := &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), count: newCounter(doc), viewport: livemd.NewViewport(0, 0), source: ui.NewSignal(false), readOnly: ui.NewSignal(false), message: ui.NewSignal("")}
+	v := &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), count: newCounter(doc), chrome: newChrome(), viewport: livemd.NewViewport(0, 0), source: ui.NewSignal(false), readOnly: ui.NewSignal(false), message: ui.NewSignal("")}
 	v.find = newFinder(doc, file.Changed, v.readOnly)
 	return v
 }
@@ -110,6 +112,7 @@ var headings = [6]livemd.HeadingStyle{
 func (v *view) build() {
 	followTheme()
 	v.context = ui.Current()
+	v.followChrome()
 	v.takeFiles(ui.Column()).Style(paper).Children(func() {
 		v.titleBar()
 		v.find.editor = livemd.Editor(v.doc, livemd.Options{
@@ -127,6 +130,7 @@ func (v *view) build() {
 			OnImages: v.insertPictures,
 			OnLink:   v.openLink, LinkMenu: v.linkMenu,
 			OnChange: v.file.Changed,
+			OnType:   v.writes,
 			OnKey: func(key ui.Key, mods ui.Modifiers) bool {
 				if key != ui.KeyEscape || mods != 0 || !v.find.open.Peek() {
 					return false
@@ -152,7 +156,7 @@ func (v *view) build() {
 // right.
 func (v *view) titleBar() {
 	bar, win := ui.Current().TitleBar(), ui.Current().Size()
-	ui.Row().DragWindow().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Dynamic(func() s.Attr {
+	ui.Row().DragWindow().Style(s.Opacity(v.chrome.opacity.Get), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Dynamic(func() s.Attr {
 		b := bar.Get()
 		left, right := max(b.Left+b.ControlsLeft, 16), max(b.Right+b.ControlsRight, 16)
 		if v.count.shown.Get() {
