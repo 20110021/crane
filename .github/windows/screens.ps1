@@ -1,0 +1,80 @@
+# Opens Crane as a user does and takes screenshots, in screens.
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -Namespace Win -Name Api -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
+[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+public struct RECT { public int Left, Top, Right, Bottom; }
+'@
+[Win.Api]::SetProcessDPIAware() | Out-Null
+New-Item -ItemType Directory -Force screens | Out-Null
+try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "resolution: $_" }
+Start-Sleep 2
+
+$exe = (Get-ChildItem -Recurse build -Filter Crane.exe | Select-Object -First 1).FullName
+Write-Host "exe: $exe"
+$file = Join-Path $env:TEMP 'sample.md'
+Copy-Item .github/windows/sample.md $file -Force
+
+function Shot($name) {
+    $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+    $g = [Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+    $bmp.Save((Join-Path (Resolve-Path screens) "$name.png"), [Drawing.Imaging.ImageFormat]::Png)
+    $g.Dispose(); $bmp.Dispose()
+    Write-Host "shot: $name"
+}
+
+function Open($shot, $path) {
+    $err = Join-Path (Resolve-Path screens) "$shot.log"
+    $start = @{ FilePath = $exe; PassThru = $true; RedirectStandardError = $err }
+    if ($path) { $start.ArgumentList = "`"$path`"" }
+    $script:app = Start-Process @start
+    foreach ($i in 1..40) {
+        Start-Sleep -Milliseconds 250
+        $app.Refresh()
+        if ($app.HasExited) { Write-Host "$shot`: exited with $($app.ExitCode)"; Get-Content $err; return $false }
+        if ($app.MainWindowHandle -ne 0) { break }
+    }
+    Start-Sleep 2
+    $app.Refresh()
+    [Win.Api]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
+    $r = New-Object Win.Api+RECT
+    [Win.Api]::GetWindowRect($app.MainWindowHandle, [ref]$r) | Out-Null
+    $script:rect = $r
+    Write-Host "$shot`: window '$($app.MainWindowTitle)' $($r.Left),$($r.Top) to $($r.Right),$($r.Bottom), $([int]($app.WorkingSet64/1MB)) MB"
+    return $true
+}
+
+function Keys($keys) { [Windows.Forms.SendKeys]::SendWait($keys); Start-Sleep -Milliseconds 700 }
+function Stop-App { if (-not $app.HasExited) { $app.Kill(); $app.WaitForExit() } }
+
+if (Open '01-document' $file) {
+    Shot '01-document'
+    Keys '%'; Shot '02-menu-alt'
+    Keys '{DOWN}'; Shot '03-menu-open'
+    Keys '{ESC}'; Keys '{ESC}'
+    Keys '^f'; Shot '04-find'
+    Keys '{ESC}'
+    # Into the first paragraph, writing until the title bar has faded.
+    Keys '^{HOME}'; Keys '{DOWN}{DOWN}{END}'
+    foreach ($i in 1..12) { [Windows.Forms.SendKeys]::SendWait('a'); Start-Sleep -Milliseconds 150 }
+    Start-Sleep 1; Shot '05-writing'
+    [Win.Api]::SetCursorPos($rect.Left + 200, $rect.Top + 200) | Out-Null
+    [Win.Api]::mouse_event(1, 20, 20, 0, [UIntPtr]::Zero)
+    Start-Sleep 1; Shot '06-pointer-moved'
+    Keys '^{END}'; Start-Sleep 1; Shot '07-end'
+    $app.CloseMainWindow() | Out-Null
+    Start-Sleep 2; Shot '08-close-unsaved'
+    Stop-App
+}
+if (Open '09-empty' $null) { Shot '09-empty'; Keys '^o'; Start-Sleep 2; Shot '10-open-dialog'; Stop-App }
+
+$theme = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+if (-not (Test-Path $theme)) { New-Item -Force $theme | Out-Null }
+Set-ItemProperty $theme AppsUseLightTheme 0 -Type DWord
+if (Open '11-dark' $file) { Shot '11-dark'; Stop-App }
