@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -106,7 +107,8 @@ func TestHistoryFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0o600 || strings.Contains(name, "夜航") {
+	// Windows keeps it to the user by its folder.
+	if info.Mode().Perm() != 0o600 && runtime.GOOS != "windows" || strings.Contains(name, "夜航") {
 		t.Errorf("%s is kept as %v", name, info.Mode())
 	}
 	b := read(t, name)

@@ -37,7 +37,7 @@ func TestCount(t *testing.T) {
 		click1(t, tt, "10 字")
 		says("字数", "10", "不计标点", "6", "段落", "2")
 		// The editor keeps the keyboard, and the details follow it.
-		tt.Key(ui.Cmd, ui.KeyDown)
+		tt.Key(ui.Cmd, ui.KeyEnd)
 		tt.Type("好")
 		says("11 字", "11", "7")
 		tt.Key(0, ui.KeyEscape)
