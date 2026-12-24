@@ -32,6 +32,9 @@ var errPictureFormat = errors.New("不支持的图片格式")
 // page, once it has a file for them to be beside. Call it on the main
 // thread.
 func (v *view) insertPictures(in livemd.Images) {
+	if v.readOnly.Peek() {
+		return
+	}
 	c := v.context
 	go func() {
 		v.inserting.Lock() // in the order they came
@@ -66,7 +69,7 @@ func (v *view) insertPictures(in livemd.Images) {
 			keep(copyPicture(filepath.Dir(path), "图片-"+time.Now().Format("20060102-150405")+".png", bytes.NewReader(in.PNG)))
 		}
 		c.Post(func() {
-			if len(addresses) > 0 {
+			if len(addresses) > 0 && !v.readOnly.Peek() {
 				v.doc.InsertImages(in.Place, addresses...)
 				v.file.Changed()
 			}

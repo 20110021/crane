@@ -38,10 +38,12 @@ type settings struct {
 }
 
 // fileNote is what is remembered of a file: the indent the user chose for it,
-// if they did, and where they left it.
+// if they did, whether it is not to be changed, and where they left it.
 type fileNote struct {
 	Path   string `json:"path"`
 	Indent string `json:"indent,omitempty"`
+	// ReadOnly is of Crane alone: the file is as writable as it was.
+	ReadOnly bool `json:"readOnly,omitempty"`
 	place
 }
 
@@ -208,6 +210,13 @@ func (s *settings) indentOf(path string) *livemd.Indent {
 func (s *settings) setIndentOf(path string, in livemd.Indent) {
 	f := s.note(path)
 	f.Indent = indentNames[in]
+	s.setNote(f)
+}
+
+// setReadOnlyOf remembers whether the file at path is not to be changed.
+func (s *settings) setReadOnlyOf(path string, on bool) {
+	f := s.note(path)
+	f.ReadOnly = on
 	s.setNote(f)
 }
 

@@ -94,6 +94,9 @@ func (sh *sheet) moved(path string) {
 	if sh.indent != nil {
 		prefs().setIndentOf(path, *sh.indent)
 	}
+	if sh.view.readOnly.Peek() {
+		prefs().setReadOnlyOf(path, true)
+	}
 	sh.win.Update(func() {
 		sh.apply()
 		updateIndentMenu() // of what the file is now
@@ -150,6 +153,9 @@ func indentMenu() *mygo.MenuItem {
 // tidyIndents has the paragraphs that spaces or tabs indent start as the
 // document's do, and says how many did not.
 func (v *view) tidyIndents() {
+	if v.readOnly.Peek() {
+		return
+	}
 	n, changed := v.doc.TidyIndents()
 	if changed {
 		v.file.Changed()
@@ -162,8 +168,9 @@ func (v *view) tidyIndents() {
 	}
 }
 
-// updateIndentMenu checks the indent of the focused window's document, and
-// whether its source shows, and enables what the menus do to it.
+// updateIndentMenu checks the indent of the focused window's document, whether
+// its source shows and whether it is read-only, and enables what the menus do
+// to it.
 func updateIndentMenu() {
 	menu := mygo.App.Menu()
 	if menu == nil || menu.ItemByID(defaultIndentID) == nil {
@@ -181,13 +188,19 @@ func updateIndentMenu() {
 		}
 	}
 	markdown := sh != nil && !sh.doc.Plain()
-	for id, on := range map[string]bool{tidyIndentsID: sh != nil, boldID: markdown, italicID: markdown, insertPictureID: markdown, sourceID: markdown} {
+	writes := sh != nil && !sh.view.readOnly.Peek()
+	for id, on := range map[string]bool{
+		tidyIndentsID: writes, boldID: writes && markdown, italicID: writes && markdown, insertPictureID: writes && markdown,
+		sourceID: markdown, readOnlyID: sh != nil && sh.path != "",
+	} {
 		if it := menu.ItemByID(id); it.IsEnabled() != on {
 			it.SetEnabled(on)
 		}
 	}
-	if it, on := menu.ItemByID(sourceID), sh != nil && sh.view.source.Peek(); it.IsChecked() != on {
-		it.SetChecked(on)
+	for id, on := range map[string]bool{sourceID: sh != nil && sh.view.source.Peek(), readOnlyID: sh != nil && !writes} {
+		if it := menu.ItemByID(id); it.IsChecked() != on {
+			it.SetChecked(on)
+		}
 	}
 	it := menu.ItemByID(defaultIndentID)
 	if on := sh != nil && sh.current() != prefs().indent(); it.IsEnabled() != on {

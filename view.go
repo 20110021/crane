@@ -30,8 +30,9 @@ type view struct {
 	count *counter
 	// viewport is what the window shows of the document.
 	viewport *livemd.Viewport
-	// source is whether the window shows the source of its Markdown.
-	source *ui.Signal[bool]
+	// source is whether the window shows the source of its Markdown, and
+	// readOnly whether the page cannot be changed in it.
+	source, readOnly *ui.Signal[bool]
 	// context is the window's, for other goroutines.
 	context *ui.Context
 	// message is what the page says for a while, and unsay stops the timer
@@ -43,7 +44,9 @@ type view struct {
 }
 
 func newView(file file, doc *livemd.Document, state mygo.DocumentState, size textSize) *view {
-	return &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), find: newFinder(doc, file.Changed), count: newCounter(doc), viewport: livemd.NewViewport(0, 0), source: ui.NewSignal(false), message: ui.NewSignal("")}
+	v := &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), count: newCounter(doc), viewport: livemd.NewViewport(0, 0), source: ui.NewSignal(false), readOnly: ui.NewSignal(false), message: ui.NewSignal("")}
+	v.find = newFinder(doc, file.Changed, v.readOnly)
+	return v
 }
 
 // goTo has the page open where the user left it.
@@ -78,6 +81,15 @@ var (
 	name  = s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 )
 
+// tag is what the title bar says of the file, beside its name.
+var tag = s.Of(
+	s.Width(tagWidth), s.NoShrink(true), s.Justify(s.End), s.FontSize(12), s.TextColor(s.Palette.TextMuted.Alpha(0.7)),
+	ui.Animate(&ui.Transition{Opacity: true, Animation: ui.Animation{Duration: 180 * time.Millisecond, Ease: ui.EaseInOut}}),
+	s.Enter(s.Opacity(0)),
+)
+
+const tagWidth = 34
+
 // nameRoom is the room the name of the file has before it leaves the
 // middle.
 const nameRoom = 140
@@ -108,6 +120,7 @@ func (v *view) build() {
 			Search:       v.find.search,
 			Viewport:     v.viewport,
 			SourceFunc:   v.source.Get,
+			ReadOnlyFunc: v.readOnly.Get,
 			CoverFunc:    v.find.cover,
 			ImageDirFunc: v.pictureDir, ImageErrorFunc: pictureError,
 			OnImages: v.insertPictures,
@@ -151,7 +164,12 @@ func (v *view) titleBar() {
 		}
 		return s.Of(s.Height(max(b.Height, titleBarHeight)), s.Padding(0, right, 0, left))
 	})).Children(func() {
+		// As much room on either side, for the name to stay where it is.
+		ui.Show(v.readOnly.Get, func() { ui.Row().Style(tag) })
 		ui.Text(func() string { return v.state.Get().Name }).Style(name)
+		ui.Show(v.readOnly.Get, func() {
+			ui.Row().Style(tag).Children(func() { ui.Text("只读").Style(s.MaxLines(1)) })
+		})
 		ui.Show(v.count.shown.Get, func() {
 			v.count.build(func() float32 { b := bar.Get(); return max(b.Right+b.ControlsRight, 10) })
 		})

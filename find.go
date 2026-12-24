@@ -21,7 +21,9 @@ type finder struct {
 	changed func()
 	// open shows the panel, and replacing its second row.
 	open, replacing *ui.Signal[bool]
-	query, with     *ui.Signal[string]
+	// readOnly says that nothing is to be replaced.
+	readOnly    *ui.Signal[bool]
+	query, with *ui.Signal[string]
 	// asked counts how often the user asked to find, which selects what the
 	// field has.
 	asked *ui.Signal[int]
@@ -37,14 +39,17 @@ type replaced struct {
 	version uint64
 }
 
-func newFinder(doc *livemd.Document, changed func()) *finder {
+func newFinder(doc *livemd.Document, changed func(), readOnly *ui.Signal[bool]) *finder {
 	return &finder{
 		search: livemd.NewSearch(doc), doc: doc, changed: changed,
-		open: ui.NewSignal(false), replacing: ui.NewSignal(false),
+		open: ui.NewSignal(false), replacing: ui.NewSignal(false), readOnly: readOnly,
 		query: ui.NewSignal(""), with: ui.NewSignal(""),
 		asked: ui.NewSignal(0), replaced: ui.NewSignal(replaced{}),
 	}
 }
+
+// replaces reports whether the panel's second row shows.
+func (f *finder) replaces() bool { return f.replacing.Get() && !f.readOnly.Get() }
 
 // show opens the panel, for replacing too or as it was, searching for the
 // text selected if there is any.
@@ -81,6 +86,9 @@ func (f *finder) step(d int) {
 }
 
 func (f *finder) replace() {
+	if f.readOnly.Peek() {
+		return
+	}
 	f.replaced.Set(replaced{})
 	if f.search.Replace(f.with.Peek()) {
 		f.changed()
@@ -88,6 +96,9 @@ func (f *finder) replace() {
 }
 
 func (f *finder) replaceAll() {
+	if f.readOnly.Peek() {
+		return
+	}
 	if n := f.search.ReplaceAll(f.with.Peek()); n > 0 {
 		f.changed()
 		f.replaced.Set(replaced{n, f.doc.Version()})
@@ -122,7 +133,7 @@ func (f *finder) cover() (w, h float32) {
 		return 0, 0
 	}
 	h = panelTop + 2 + 2*panelPadding + panelRow // and its border
-	if f.replacing.Get() {
+	if f.replaces() {
 		h += panelGap + panelRow
 	}
 	return panelRight + panelWidth, h
@@ -157,16 +168,16 @@ func (f *finder) build() {
 	})).Role(ui.RoleGroup).Label("查找").Children(func() {
 		ui.Row().Style(findRow).Children(func() {
 			icon(func() string {
-				if f.replacing.Get() {
+				if f.replaces() {
 					return "隐藏替换"
 				}
 				return "显示替换"
 			}, func() []float32 {
-				if f.replacing.Get() {
+				if f.replaces() {
 					return chevronDown
 				}
 				return chevronRight
-			}, func() { f.replacing.Set(!f.replacing.Peek()) })
+			}, func() { f.replacing.Set(!f.replacing.Peek()) }).Disabled(f.readOnly.Get)
 			ui.Row().Style(findField).Children(func() {
 				in := field(f.query, "查找", func(shift bool) {
 					if shift {
@@ -185,7 +196,7 @@ func (f *finder) build() {
 			icon(func() string { return "下一个" }, func() []float32 { return chevronDown }, func() { f.step(1) }).Disabled(none)
 			icon(func() string { return "关闭" }, func() []float32 { return cross }, f.close)
 		})
-		ui.Show(f.replacing.Get, func() {
+		ui.Show(f.replaces, func() {
 			ui.Row().Style(findRow, s.Padding(0, 0, 0, 30)).Children(func() {
 				ui.Row().Style(findField).Children(func() {
 					field(f.with, "替换为", func(bool) { f.replace() })
@@ -251,13 +262,15 @@ func icon(name func() string, lines func() []float32, click func()) ui.Element {
 	})
 }
 
+const findReplaceID = "find-replace"
+
 // findItems are the items of the Edit menu's Find menu.
 var findItems = []struct {
 	id, label, mac, other string
 	do                    func(f *finder)
 }{
 	{"find", "查找…", "Cmd+F", "Ctrl+F", func(f *finder) { f.show(false) }},
-	{"find-replace", "查找和替换…", "Alt+Cmd+F", "Ctrl+H", func(f *finder) { f.show(true) }},
+	{findReplaceID, "查找和替换…", "Alt+Cmd+F", "Ctrl+H", func(f *finder) { f.show(true) }},
 	{"find-next", "查找下一个", "Cmd+G", "F3", func(f *finder) { f.step(1) }},
 	{"find-previous", "查找上一个", "Shift+Cmd+G", "Shift+F3", func(f *finder) { f.step(-1) }},
 }
@@ -283,17 +296,18 @@ func editMenu() *mygo.MenuItem {
 	at := len(edit.Submenu)
 	if runtime.GOOS == "darwin" {
 		at-- // before Speech
-		edit.Submenu = slices.Insert(edit.Submenu, at, find)
+		edit.Submenu = slices.Insert(edit.Submenu, at, find, readOnlyItem())
 	} else {
-		edit.Submenu = append(edit.Submenu, mygo.Separator(), find)
+		edit.Submenu = append(edit.Submenu, mygo.Separator(), find, readOnlyItem())
 	}
 	return edit
 }
 
 func updateFindMenu() {
 	menu := mygo.App.Menu()
-	on := sheets[mygo.FocusedWindow()] != nil
+	sh := sheets[mygo.FocusedWindow()]
 	for _, x := range findItems {
+		on := sh != nil && (x.id != findReplaceID || !sh.view.readOnly.Peek())
 		if it := menu.ItemByID(x.id); it != nil && it.IsEnabled() != on {
 			it.SetEnabled(on)
 		}
