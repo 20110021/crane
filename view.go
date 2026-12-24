@@ -116,6 +116,7 @@ func (v *view) build() {
 			FontSizeFunc:  func() float32 { return v.size.Get().font },
 			LineCharsFunc: func() int { return v.size.Get().chars },
 			LineHeight:    1.8, PaddingX: 32, PaddingY: 32,
+			RoomAbove: 2, RoomBelow: 5,
 			Theme:        livemd.Theme{Headings: headings, StrongWeight: 600},
 			Search:       v.find.search,
 			Viewport:     v.viewport,
