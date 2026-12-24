@@ -33,7 +33,7 @@ func typing(tt *ui.Tester, d time.Duration) {
 
 func TestChromeGoes(t *testing.T) {
 	finding(t, "# 夜航\n\n灯火", func(tt *ui.Tester, v *view, _ *int) {
-		tt.Key(ui.Cmd, ui.KeyDown)
+		tt.Key(ui.Cmd, ui.KeyEnd)
 		all := titleInk(tt)
 		controls := float32(1)
 		v.chrome.controls = func(opacity float32) { controls = opacity }
@@ -104,7 +104,7 @@ func TestChromeGoes(t *testing.T) {
 // The details of the count keep the title bar, with the count they are at.
 func TestChromeStays(t *testing.T) {
 	finding(t, "灯火", func(tt *ui.Tester, v *view, _ *int) {
-		tt.Key(ui.Cmd, ui.KeyDown)
+		tt.Key(ui.Cmd, ui.KeyEnd)
 		click1(t, tt, "2 字")
 		tt.Advance(time.Second)
 		all := titleInk(tt)
@@ -118,7 +118,7 @@ func TestChromeStays(t *testing.T) {
 // It fades slowly and is back soon, and the text does not move with it.
 func TestChromeMotion(t *testing.T) {
 	finding(t, "灯火", func(tt *ui.Tester, v *view, _ *int) {
-		tt.Key(ui.Cmd, ui.KeyDown)
+		tt.Key(ui.Cmd, ui.KeyEnd)
 		all := titleInk(tt)
 		at, _ := tt.Find("Markdown 编辑器")
 		over := func(d time.Duration) (inks []float64) {

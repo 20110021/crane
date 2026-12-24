@@ -69,7 +69,7 @@ func TestTextFile(t *testing.T) {
 		if !tt.HasText("5 字") {
 			t.Error("the count is another")
 		}
-		tt.Key(ui.Cmd, ui.KeyDown)
+		tt.Key(ui.Cmd, ui.KeyEnd)
 		tt.Type("- 一")
 		tt.Key(0, ui.KeyEnter)
 		tt.Type("二")

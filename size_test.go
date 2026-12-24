@@ -66,7 +66,7 @@ func TestUnknownSize(t *testing.T) {
 func TestViewTakesTheSize(t *testing.T) {
 	onMain(func() {
 		v := newView(noFile{}, livemd.NewDocument(strings.Repeat("字", 400)), mygo.DocumentState{}, textSize{16, 40})
-		tt := ui.NewTester(v.build, 1200, 600)
+		tt := ui.NewTester(v.build, 1205, 600)
 		defer tt.Close()
 		for _, c := range []struct {
 			size  textSize
