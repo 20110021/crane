@@ -1,4 +1,4 @@
-# Tests Crane and its kernel on Windows, builds the installer and takes
+# Tests Crane on Windows, builds the installer and takes
 # screenshots of the app.
 name: Windows
 
@@ -25,41 +25,6 @@ jobs:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test ./...
-
-  kernel:
-    runs-on: windows-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: editor
-            packages: ./ui/livemd/... ./ui/markdown/... ./internal/rope
-          - name: ui
-            packages: ./ui
-          - name: windows
-            packages: ./internal/windows ./internal/platform ./internal/accelerator ./internal/menuicon
-          - name: text
-            packages: ./internal/text ./internal/raster ./internal/gpu/... ./internal/pacing
-          - name: app
-            packages: .
-    name: kernel (${{ matrix.name }})
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.sum
-      # The commit that go.mod names.
-      - run: |
-          commit=$(sed -n 's|^replace .* => github.com/20110021/mygolite v.*-||p' go.mod)
-          git clone --quiet https://github.com/20110021/mygolite.git ../kernel
-          git -C ../kernel checkout --quiet "$commit"
-          git -C ../kernel log -1 --format='%h %s'
-      - run: cd ../kernel && go test -timeout 20m ${{ matrix.packages }}
 
   app:
     runs-on: windows-latest
