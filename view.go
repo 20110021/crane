@@ -110,7 +110,7 @@ var headings = [6]livemd.HeadingStyle{
 func (v *view) build() {
 	followTheme()
 	v.context = ui.Current()
-	ui.Column().Style(paper).Children(func() {
+	v.takeFiles(ui.Column()).Style(paper).Children(func() {
 		v.titleBar()
 		v.find.editor = livemd.Editor(v.doc, livemd.Options{
 			FontSizeFunc:  func() float32 { return v.size.Get().font },

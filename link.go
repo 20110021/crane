@@ -23,7 +23,7 @@ var errLink = errors.New("无法打开链接")
 // any app with what a page says.
 var webLinks = []string{"http", "https", "mailto"}
 
-// textTypes are the extensions of the files a link opens here.
+// textTypes are the extensions of the files that links and drops open here.
 var textTypes = append([]string{"txt"}, markdownTypes...)
 
 // openLink opens the link to address: a page of the web or an address of mail
@@ -74,8 +74,7 @@ func linkedFile(dir, address string) (string, error) {
 
 // textFile returns path if a text file is there.
 func textFile(path string) (string, error) {
-	ext := strings.TrimPrefix(filepath.Ext(path), ".")
-	if !slices.ContainsFunc(textTypes, func(e string) bool { return strings.EqualFold(e, ext) }) {
+	if !isText(path) {
 		return "", errLink
 	}
 	info, err := os.Stat(path)
