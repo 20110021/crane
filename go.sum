@@ -1,5 +1,5 @@
-github.com/20110021/mygolite v0.0.0-20261224072422-fed498a9a749 h1:OTURAbJIdCb10QmVsHz3BhcX/kwrPi+WRhiCJMOn9FM=
-github.com/20110021/mygolite v0.0.0-20261224072422-fed498a9a749/go.mod h1:dOrP3vpwLQZIthymw+u4+lBWe/UVem4cPbdkAhSKDDg=
+github.com/20110021/mygolite v0.0.0-20261224095208-646c7b5128cf h1:wKxwtKj46Yy1zvfvec38tW1YmDXIHsF5MsppTRWHEgY=
+github.com/20110021/mygolite v0.0.0-20261224095208-646c7b5128cf/go.mod h1:dOrP3vpwLQZIthymw+u4+lBWe/UVem4cPbdkAhSKDDg=
 github.com/ProtonMail/go-crypto v1.4.1 h1:9RfcZHqEQUvP8RzecWEUafnZVtEvrBVL9BiF67IQOfM=
 github.com/ProtonMail/go-crypto v1.4.1/go.mod h1:e1OaTyu5SYVrO9gKOEhTc+5UcXtTUa+P3uLudwcgPqo=
 github.com/cloudflare/circl v1.6.2 h1:hL7VBpHHKzrV5WTfHCaBsgx/HGbBYlgrwvNXEVDYYsQ=
