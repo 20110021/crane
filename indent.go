@@ -33,9 +33,22 @@ func addSheet(win *mygo.Window, file *mygo.Document[*page], v *view) *sheet {
 	}
 	sheets[win] = sh
 	sh.apply()
-	win.OnFocus(updateIndentMenu)
+	focused := 0
+	win.OnFocus(func() {
+		focusCount++
+		focused = focusCount
+		updateIndentMenu()
+	})
 	win.OnBlur(updateIndentMenu)
+	// Where the user leaves it, while the window still shows it.
+	at, quits := v.place(), false
+	win.OnClose(func(e *mygo.CloseEvent) { at, quits = v.place(), e.Quitting })
 	win.OnClosed(func() {
+		path := file.State().Path
+		prefs().setPlaceOf(path, at)
+		if quits && path != "" {
+			leaving = append(leaving, leftFile{path, focused})
+		}
 		delete(sheets, win)
 		updateIndentMenu()
 	})

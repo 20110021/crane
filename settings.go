@@ -18,9 +18,13 @@ import (
 // the main thread.
 type settings struct {
 	// Indent is how the paragraphs of a document start, unless the user
-	// chose otherwise for its file: one of Files, the latest last.
-	Indent string       `json:"indent,omitempty"`
-	Files  []fileChoice `json:"files,omitempty"`
+	// chose otherwise for its file.
+	Indent string `json:"indent,omitempty"`
+	// Open are the files that were open when the app last quit, the one in
+	// front last, until it starts again.
+	Open []string `json:"open,omitempty"`
+	// Files are what is remembered of files, the latest last.
+	Files []fileNote `json:"files,omitempty"`
 
 	// Width names how wide the text is, one of textWidths.
 	Width string `json:"width,omitempty"`
@@ -33,10 +37,20 @@ type settings struct {
 	path string
 }
 
-// fileChoice is what the user chose for a file.
-type fileChoice struct {
+// fileNote is what is remembered of a file: the indent the user chose for it,
+// if they did, and where they left it.
+type fileNote struct {
 	Path   string `json:"path"`
-	Indent string `json:"indent"`
+	Indent string `json:"indent,omitempty"`
+	place
+}
+
+// place is where the user is in a document: the rune the caret is at, and
+// what the view shows from, as livemd.Viewport has it.
+type place struct {
+	Caret int     `json:"caret,omitempty"`
+	Top   int     `json:"top,omitempty"`
+	Above float32 `json:"above,omitempty"`
 }
 
 // maxFiles is how many files the settings remember.
@@ -145,25 +159,61 @@ func (s *settings) setCount(on bool) {
 	s.save()
 }
 
+// setOpen remembers the files open as the app quits.
+func (s *settings) setOpen(files []string) {
+	if len(files) > 0 || len(s.Open) > 0 {
+		s.Open = files
+		s.save()
+	}
+}
+
+// takeOpen returns the files that were open as the app last quit, and
+// forgets them: should one of them end the app, the next start is without it.
+func (s *settings) takeOpen() []string {
+	files := s.Open
+	s.setOpen(nil)
+	return files
+}
+
+// note returns what is remembered of the file at path.
+func (s *settings) note(path string) fileNote {
+	if i := slices.IndexFunc(s.Files, func(f fileNote) bool { return f.Path == path }); i >= 0 && path != "" {
+		return s.Files[i]
+	}
+	return fileNote{Path: path}
+}
+
+// setNote remembers f, unless there is nothing to.
+func (s *settings) setNote(f fileNote) {
+	if f.Path == "" || f == s.note(f.Path) {
+		return
+	}
+	s.Files = slices.DeleteFunc(s.Files, func(x fileNote) bool { return x.Path == f.Path })
+	if f != (fileNote{Path: f.Path}) {
+		s.Files = append(s.Files, f)
+	}
+	s.Files = s.Files[max(len(s.Files)-maxFiles, 0):]
+	s.save()
+}
+
 // indentOf returns what the user chose for the file at path, or nil.
 func (s *settings) indentOf(path string) *livemd.Indent {
-	for _, f := range s.Files {
-		if f.Path == path && path != "" {
-			if in, ok := indentNamed(f.Indent); ok {
-				return &in
-			}
-		}
+	if in, ok := indentNamed(s.note(path).Indent); ok {
+		return &in
 	}
 	return nil
 }
 
 // setIndentOf remembers what the user chose for the file at path.
 func (s *settings) setIndentOf(path string, in livemd.Indent) {
-	if path == "" {
-		return
-	}
-	s.Files = slices.DeleteFunc(s.Files, func(f fileChoice) bool { return f.Path == path })
-	s.Files = append(s.Files, fileChoice{path, indentNames[in]})
-	s.Files = s.Files[max(len(s.Files)-maxFiles, 0):]
-	s.save()
+	f := s.note(path)
+	f.Indent = indentNames[in]
+	s.setNote(f)
+}
+
+// setPlaceOf remembers where the user left the file at path.
+func (s *settings) setPlaceOf(path string, at place) {
+	f := s.note(path)
+	f.place = at
+	s.setNote(f)
 }

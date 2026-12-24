@@ -14,6 +14,7 @@ import (
 func main() {
 	mygo.App.SetLanguages("zh-Hans")
 	openDocuments()
+	keepOpen()
 	mygo.App.OnReady(setMenu)
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)

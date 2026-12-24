@@ -19,16 +19,22 @@ var files *mygo.Documents[*page]
 
 // TestMain runs the tests inside the app, on a desktop with no windows.
 func TestMain(m *testing.M) {
-	dir, err := os.MkdirTemp("", "crane")
-	if err != nil {
-		panic(err)
+	dir := os.Getenv(launchDir) // of a launch that a test makes
+	if dir == "" {
+		var err error
+		if dir, err = os.MkdirTemp("", "crane"); err != nil {
+			panic(err)
+		}
 	}
 	mygo.App.SetPath(mygo.PathUserData, dir)
 	files = openDocuments()
+	keepOpen()
 	mygo.App.OnReady(func() { mygo.App.SetLanguages("zh-Hans") }) // as main has it
 	mygo.App.OnReady(setMenu)
 	code := apptest.Run(m)
-	os.RemoveAll(dir)
+	if os.Getenv(launchDir) == "" {
+		os.RemoveAll(dir)
+	}
 	os.Exit(code)
 }
 
@@ -49,8 +55,15 @@ func open(t *testing.T, text string) (*mygo.Document[*page], string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { onMain(d.Window().Destroy) })
+	t.Cleanup(func() { destroy(d) })
 	return d, path
+}
+
+// destroy closes d's window, unless the test did.
+func destroy(d *mygo.Document[*page]) {
+	if w := d.Window(); w != nil {
+		onMain(w.Destroy)
+	}
 }
 
 func write(t *testing.T, path, text string) {

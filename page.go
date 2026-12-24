@@ -126,6 +126,7 @@ func openDocuments() *mygo.Documents[*page] {
 		Write:    writePage,
 		Snapshot: (*page).snapshot,
 		Window:   openWindow,
+		Reopen:   func() []string { return reopened },
 
 		ReadRecovery:  readRecovery,
 		WriteRecovery: writeRecovery,
@@ -136,6 +137,7 @@ func openWindow(file *mygo.Document[*page]) *mygo.Window {
 	file.Content().named(file.State().Path)
 	v := newView(file, file.Content().edit(), file.State(), currentSize())
 	v.count.setShown(!prefs().HideCount)
+	v.goTo(prefs().note(file.State().Path).place)
 	win := mygo.NewWindow(mygo.WindowOptions{
 		Width: 860, Height: 680, MinWidth: 420, MinHeight: 320,
 		// Opens where the user left the last one.

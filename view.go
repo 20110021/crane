@@ -28,6 +28,8 @@ type view struct {
 	size  *ui.Signal[textSize]
 	find  *finder
 	count *counter
+	// viewport is what the window shows of the document.
+	viewport *livemd.Viewport
 	// context is the window's, for other goroutines.
 	context *ui.Context
 	// message is what the page says for a while, and unsay stops the timer
@@ -39,7 +41,20 @@ type view struct {
 }
 
 func newView(file file, doc *livemd.Document, state mygo.DocumentState, size textSize) *view {
-	return &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), find: newFinder(doc, file.Changed), count: newCounter(doc), message: ui.NewSignal("")}
+	return &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), find: newFinder(doc, file.Changed), count: newCounter(doc), viewport: livemd.NewViewport(0, 0), message: ui.NewSignal("")}
+}
+
+// goTo has the page open where the user left it.
+func (v *view) goTo(at place) {
+	v.doc.SetSelection(at.Caret, at.Caret)
+	v.viewport = livemd.NewViewport(at.Top, at.Above)
+}
+
+// place is where the user is in the page.
+func (v *view) place() place {
+	_, caret := v.doc.Selection()
+	top, above := v.viewport.Top()
+	return place{caret, top, above}
 }
 
 var (
@@ -89,6 +104,7 @@ func (v *view) build() {
 			LineHeight:    1.8, PaddingX: 32, PaddingY: 32,
 			Theme:        livemd.Theme{Headings: headings, StrongWeight: 600},
 			Search:       v.find.search,
+			Viewport:     v.viewport,
 			CoverFunc:    v.find.cover,
 			ImageDirFunc: v.pictureDir, ImageErrorFunc: pictureError,
 			OnImages: v.insertPictures,

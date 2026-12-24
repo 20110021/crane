@@ -32,7 +32,7 @@ func openAs(t *testing.T, name, text string) (*mygo.Document[*page], string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { onMain(d.Window().Destroy) })
+	t.Cleanup(func() { destroy(d) })
 	return d, path
 }
 
