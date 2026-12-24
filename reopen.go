@@ -28,7 +28,10 @@ var reopened []string
 // keepOpen has the app open the files again that are open as it quits, once
 // it is started without another. Call it before the app runs.
 func keepOpen() {
-	mygo.App.OnReady(func() { reopened = prefs().takeOpen() })
+	mygo.App.OnReady(func() {
+		prefs().pruneHistories()
+		reopened = prefs().takeOpen()
+	})
 	mygo.App.OnQuitCanceled(func() { leaving = nil })
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { prefs().setOpen(left()) })
 }

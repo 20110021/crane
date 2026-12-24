@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui/livemd"
 )
 
 // These name the settings a launch of the app by launches has, what it does,
@@ -89,6 +90,8 @@ func TestLaunched(t *testing.T) {
 				d.Changed()
 			}
 		})
+	case "undoes, then quits":
+		edit(opened[0], (*livemd.Document).Undo)
 	}
 	mygo.App.Quit()
 	time.Sleep(time.Second) // which ends the app
@@ -128,6 +131,11 @@ func TestReopens(t *testing.T) {
 	is(launches(t, data, "quits"), a)
 	if got := read(t, a); !strings.HasPrefix(got, "新海风") {
 		t.Errorf("the file starts with %q", got[:30])
+	}
+	// What was typed before is undone after.
+	is(launches(t, data, "undoes, then quits", a), a)
+	if got := read(t, a); !strings.HasPrefix(got, "海风") {
+		t.Errorf("undone the file starts with %q", got[:30])
 	}
 	is(launches(t, data, "quits", a), a)
 	// One that ends the app is not opened again.

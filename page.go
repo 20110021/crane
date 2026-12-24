@@ -134,7 +134,9 @@ func openDocuments() *mygo.Documents[*page] {
 
 func openWindow(file *mygo.Document[*page]) *mygo.Window {
 	file.Content().named(file.State().Path)
-	v := newView(file, file.Content().edit(), file.State(), currentSize())
+	doc := file.Content().edit()
+	doc.SetHistory(prefs().history(file.State().Path)) // if it is of this text
+	v := newView(file, doc, file.State(), currentSize())
 	v.count.setShown(!prefs().HideCount)
 	note := prefs().note(file.State().Path)
 	v.goTo(note.place)

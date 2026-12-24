@@ -46,6 +46,7 @@ func addSheet(win *mygo.Window, file *mygo.Document[*page], v *view) *sheet {
 	win.OnClosed(func() {
 		path := file.State().Path
 		prefs().setPlaceOf(path, at)
+		prefs().setHistory(path, sh.doc.History(maxHistory))
 		if quits && path != "" {
 			leaving = append(leaving, leftFile{path, focused})
 		}
