@@ -114,7 +114,7 @@ func (p *page) reload(doc *livemd.Document) {
 // openDocuments has the app open, save and recover Markdown and text files,
 // each in a window of its own.
 func openDocuments() *mygo.Documents[*page] {
-	return mygo.NewDocuments(mygo.DocumentsOptions[*page]{
+	documents = mygo.NewDocuments(mygo.DocumentsOptions[*page]{
 		Types: []mygo.DocumentType{
 			{Name: "Markdown 文稿", Extensions: markdownTypes},
 			{Name: "纯文本", Extensions: []string{"txt"}},
@@ -129,6 +129,7 @@ func openDocuments() *mygo.Documents[*page] {
 		ReadRecovery:  readRecovery,
 		WriteRecovery: writeRecovery,
 	})
+	return documents
 }
 
 func openWindow(file *mygo.Document[*page]) *mygo.Window {

@@ -124,6 +124,7 @@ func (v *view) build() {
 			CoverFunc:    v.find.cover,
 			ImageDirFunc: v.pictureDir, ImageErrorFunc: pictureError,
 			OnImages: v.insertPictures,
+			OnLink:   v.openLink, LinkMenu: v.linkMenu,
 			OnChange: v.file.Changed,
 			OnKey: func(key ui.Key, mods ui.Modifiers) bool {
 				if key != ui.KeyEscape || mods != 0 || !v.find.open.Peek() {
