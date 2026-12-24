@@ -23,4 +23,4 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 )
 
-replace github.com/egoist/mygo => github.com/20110021/mygolite v0.0.0-20261223175509-4db9ea6ce9ef
+replace github.com/egoist/mygo => github.com/20110021/mygolite v0.0.0-20261224034313-c769d4287ba4
