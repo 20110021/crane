@@ -30,6 +30,8 @@ type view struct {
 	count *counter
 	// viewport is what the window shows of the document.
 	viewport *livemd.Viewport
+	// source is whether the window shows the source of its Markdown.
+	source *ui.Signal[bool]
 	// context is the window's, for other goroutines.
 	context *ui.Context
 	// message is what the page says for a while, and unsay stops the timer
@@ -41,7 +43,7 @@ type view struct {
 }
 
 func newView(file file, doc *livemd.Document, state mygo.DocumentState, size textSize) *view {
-	return &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), find: newFinder(doc, file.Changed), count: newCounter(doc), viewport: livemd.NewViewport(0, 0), message: ui.NewSignal("")}
+	return &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), find: newFinder(doc, file.Changed), count: newCounter(doc), viewport: livemd.NewViewport(0, 0), source: ui.NewSignal(false), message: ui.NewSignal("")}
 }
 
 // goTo has the page open where the user left it.
@@ -105,6 +107,7 @@ func (v *view) build() {
 			Theme:        livemd.Theme{Headings: headings, StrongWeight: 600},
 			Search:       v.find.search,
 			Viewport:     v.viewport,
+			SourceFunc:   v.source.Get,
 			CoverFunc:    v.find.cover,
 			ImageDirFunc: v.pictureDir, ImageErrorFunc: pictureError,
 			OnImages: v.insertPictures,

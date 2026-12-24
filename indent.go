@@ -71,6 +71,9 @@ func (sh *sheet) apply() {
 	p.indent = sh.indent
 	p.named(sh.path)
 	sh.doc.SetIndent(sh.current())
+	if p.plain {
+		sh.view.source.Set(false) // it is all there is
+	}
 }
 
 // choose is the user choosing how the document's paragraphs start.
@@ -160,7 +163,7 @@ func (v *view) tidyIndents() {
 }
 
 // updateIndentMenu checks the indent of the focused window's document, and
-// enables what the Format menu does to it.
+// whether its source shows, and enables what the menus do to it.
 func updateIndentMenu() {
 	menu := mygo.App.Menu()
 	if menu == nil || menu.ItemByID(defaultIndentID) == nil {
@@ -178,10 +181,13 @@ func updateIndentMenu() {
 		}
 	}
 	markdown := sh != nil && !sh.doc.Plain()
-	for id, on := range map[string]bool{tidyIndentsID: sh != nil, boldID: markdown, italicID: markdown, insertPictureID: markdown} {
+	for id, on := range map[string]bool{tidyIndentsID: sh != nil, boldID: markdown, italicID: markdown, insertPictureID: markdown, sourceID: markdown} {
 		if it := menu.ItemByID(id); it.IsEnabled() != on {
 			it.SetEnabled(on)
 		}
+	}
+	if it, on := menu.ItemByID(sourceID), sh != nil && sh.view.source.Peek(); it.IsChecked() != on {
+		it.SetChecked(on)
 	}
 	it := menu.ItemByID(defaultIndentID)
 	if on := sh != nil && sh.current() != prefs().indent(); it.IsEnabled() != on {
