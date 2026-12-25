@@ -28,6 +28,7 @@ type view struct {
 	size  *ui.Signal[textSize]
 	find  *finder
 	count *counter
+	menus *menus
 	// chrome is what is around the text.
 	chrome *chrome
 	// viewport is what the window shows of the document.
@@ -46,7 +47,7 @@ type view struct {
 }
 
 func newView(file file, doc *livemd.Document, state mygo.DocumentState, size textSize) *view {
-	v := &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), count: newCounter(doc), chrome: newChrome(), viewport: livemd.NewViewport(0, 0), source: ui.NewSignal(false), readOnly: ui.NewSignal(false), message: ui.NewSignal("")}
+	v := &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), count: newCounter(doc), menus: newMenus(), chrome: newChrome(), viewport: livemd.NewViewport(0, 0), source: ui.NewSignal(false), readOnly: ui.NewSignal(false), message: ui.NewSignal("")}
 	v.find = newFinder(doc, file.Changed, v.readOnly)
 	return v
 }
@@ -152,13 +153,16 @@ func (v *view) build() {
 }
 
 // titleBar is the top of the page, which moves the window: the name of the
-// file in the middle, clear of the window's controls and of the count at the
-// right.
+// file in the middle, clear of the window's controls, of the menus' button at
+// the left and of the count at the right.
 func (v *view) titleBar() {
 	bar, win := ui.Current().TitleBar(), ui.Current().Size()
 	ui.Row().DragWindow().Style(s.Opacity(v.chrome.opacity.Get), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Dynamic(func() s.Attr {
 		b := bar.Get()
 		left, right := max(b.Left+b.ControlsLeft, 16), max(b.Right+b.ControlsRight, 16)
+		if inWindow {
+			left = max(left, b.Left+b.ControlsLeft+menuRoom)
+		}
 		if v.count.shown.Get() {
 			right = b.Right + b.ControlsRight + countRoom
 		}
@@ -170,6 +174,9 @@ func (v *view) titleBar() {
 		}
 		return s.Of(s.Height(max(b.Height, titleBarHeight)), s.Padding(0, right, 0, left))
 	})).Children(func() {
+		if inWindow {
+			v.menus.build(func() float32 { b := bar.Get(); return b.Left + b.ControlsLeft + menuButtonLeft })
+		}
 		// As much room on either side, for the name to stay where it is.
 		ui.Show(v.readOnly.Get, func() { ui.Row().Style(tag) })
 		ui.Text(func() string { return v.state.Get().Name }).Style(name)

@@ -33,6 +33,12 @@ func addSheet(win *mygo.Window, file *mygo.Document[*page], v *view) *sheet {
 	}
 	sheets[win] = sh
 	v.chrome.controls = func(opacity float32) { win.SetWindowButtonsOpacity(float64(opacity)) }
+	v.menus.popup = func(x, y int, closed func()) {
+		go func() {
+			mygo.App.Menu().PopupAt(win, x, y) // returns once they close
+			win.Update(closed)
+		}()
+	}
 	sh.apply()
 	focused := 0
 	win.OnFocus(func() {
