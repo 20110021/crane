@@ -54,6 +54,11 @@ function Open($shot, $path) {
 }
 
 function Keys($keys) { [Windows.Forms.SendKeys]::SendWait($keys); Start-Sleep -Milliseconds 700 }
+function Click($x, $y) {
+    [Win.Api]::SetCursorPos($rect.Left + $x, $rect.Top + $y) | Out-Null
+    foreach ($f in 2, 4) { Start-Sleep -Milliseconds 60; [Win.Api]::mouse_event($f, 0, 0, 0, [UIntPtr]::Zero) }
+    Start-Sleep -Milliseconds 700
+}
 function Stop-App { if (-not $app.HasExited) { $app.Kill(); $app.WaitForExit() } }
 
 if (Open '01-document' $file) {
@@ -61,6 +66,11 @@ if (Open '01-document' $file) {
     Keys '%'; Shot '02-menu-alt'
     Keys '{DOWN}'; Shot '03-menu-open'
     Keys '{ESC}'; Keys '{ESC}'
+    # The button of the title bar: opens the menus, and closes them again.
+    Click 24 22; Shot '03b-button'
+    Keys '{DOWN}{DOWN}{RIGHT}'; Shot '03c-button-edit'
+    Keys '{ESC}{ESC}'
+    Click 24 22; Click 24 22; Shot '03d-button-closed'
     Keys '^f'; Shot '04-find'
     Keys '{ESC}'
     # Into the first paragraph, writing until the title bar has faded.
