@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Namespace Win -Name Api -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint n, IntPtr p, uint f);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
@@ -10,6 +11,8 @@ Add-Type -Namespace Win -Name Api -MemberDefinition @'
 public struct RECT { public int Left, Top, Right, Bottom; }
 '@
 [Win.Api]::SetProcessDPIAware() | Out-Null
+# Windows Server has animations off.
+[Win.Api]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 3) | Out-Null
 New-Item -ItemType Directory -Force screens | Out-Null
 try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "resolution: $_" }
 Start-Sleep 2
