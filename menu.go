@@ -30,4 +30,6 @@ func setMenu() {
 	updateIndentMenu()
 	updateSizeMenu()
 	updateCountMenu()
+	// The Dock icon's, which reach the app from any other.
+	mygo.App.Dock.SetMenu(mygo.NewMenu([]*mygo.MenuItem{{Role: mygo.RoleNew}, {Role: mygo.RoleOpen}}))
 }
