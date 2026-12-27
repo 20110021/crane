@@ -85,6 +85,8 @@ if (Open '01-document' $file) {
     Start-Sleep 2; Shot '08-close-unsaved'
     Stop-App
 }
+# The Open dialog lists text files beside Markdown ones.
+Set-Content -Path sample.txt -Value 'text'
 if (Open '09-empty' $null) { Shot '09-empty'; Keys '^o'; Start-Sleep 2; Shot '10-open-dialog'; Stop-App }
 
 # What was typed right before the window closes is in the file.
