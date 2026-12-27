@@ -87,7 +87,32 @@ if (Open '01-document' $file) {
 }
 if (Open '09-empty' $null) { Shot '09-empty'; Keys '^o'; Start-Sleep 2; Shot '10-open-dialog'; Stop-App }
 
+# What was typed right before the window closes is in the file.
+if (Open '12-close-at-once' $file) {
+    Keys '^{END}'
+    [Windows.Forms.SendKeys]::SendWait('zyx')
+    $app.CloseMainWindow() | Out-Null
+    $exited = $app.WaitForExit(10000)
+    $kept = (Get-Content -Raw -Encoding UTF8 $file).Contains('zyx')
+    Write-Host "close at once: exited $exited, kept $kept"
+    if (-not $kept) { $script:failed = $true }
+    Stop-App
+}
+
+# The installer installs an app that opens.
+$setup = (Get-ChildItem -Recurse build -Filter '*-setup-*.exe' | Select-Object -First 1).FullName
+$p = Start-Process -FilePath $setup -ArgumentList '/S' -PassThru -Wait
+$places = "$env:LOCALAPPDATA\Programs", $env:LOCALAPPDATA, $env:ProgramFiles
+$installed = Get-ChildItem -Path $places -Recurse -Depth 2 -Filter Crane.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+Write-Host "installer: exit $($p.ExitCode), installed $($installed.FullName)"
+if ($installed) {
+    Get-ChildItem -Recurse $installed.DirectoryName | Select-Object Length, FullName | Format-Table -AutoSize -Wrap
+    $exe = $installed.FullName
+    if (Open '13-installed' $file) { Shot '13-installed'; Stop-App } else { $failed = $true }
+} else { $failed = $true }
+
 $theme = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 if (-not (Test-Path $theme)) { New-Item -Force $theme | Out-Null }
 Set-ItemProperty $theme AppsUseLightTheme 0 -Type DWord
 if (Open '11-dark' $file) { Shot '11-dark'; Stop-App }
+if ($failed) { throw 'see above' }

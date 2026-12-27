@@ -33,6 +33,8 @@ func setMenu() {
 	updateIndentMenu()
 	updateSizeMenu()
 	updateCountMenu()
+	// The Dock icon's, which reach the app from any other.
+	mygo.App.Dock.SetMenu(mygo.NewMenu([]*mygo.MenuItem{{Role: mygo.RoleNew}, {Role: mygo.RoleOpen}}))
 }
 
 // inWindow is whether the menus open from the title bar: Windows shows no
