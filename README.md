@@ -7,6 +7,17 @@
   <img src="docs/typing-light.png" alt="Crane 编辑界面">
 </picture>
 
+## 下载
+
+当前为预览版，前往 [Releases](https://github.com/20110021/crane/releases) 下载。
+
+| 系统 | 文件 |
+| --- | --- |
+| macOS 13+，Apple 芯片 | `.dmg` |
+| Windows，x64 或 Arm64 | 安装包或免安装 `.zip` |
+
+macOS 版未经 Apple 公证，Windows 版未签名，首次打开的方法见发布说明。
+
 ## 编辑手感
 
 **即时响应，连续过渡。** 按键时，光标的逻辑位置立即更新。连续按键时，动画目标随之更新，位置与速度保持连续。
