@@ -2,6 +2,11 @@
 
 注重输入手感的轻量原生桌面文本编辑器，面向中文写作，支持 Markdown 实时渲染。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/typing-dark.png">
+  <img src="docs/typing-light.png" alt="Crane 编辑界面">
+</picture>
+
 ## 编辑手感
 
 **即时响应，连续过渡。** 按键时，光标的逻辑位置立即更新。连续按键时，动画切换目标，位置与速度保持连续。
