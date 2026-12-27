@@ -154,10 +154,8 @@ func openWindow(file *mygo.Document[*page]) *mygo.Window {
 	// Reverted, or changed by another app: show what the file has now.
 	sh := addSheet(win, file, v)
 	file.OnReload(func() {
-		win.Update(func() {
-			file.Content().reload(v.doc)
-			sh.apply()
-		})
+		file.Content().reload(v.doc) // at once, before the user types again
+		win.Update(sh.apply)
 	})
 	file.OnStateChange(func(s mygo.DocumentState) {
 		win.Update(func() {
