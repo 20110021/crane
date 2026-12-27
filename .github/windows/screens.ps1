@@ -5,6 +5,7 @@ Add-Type -Namespace Win -Name Api -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint n, IntPtr p, uint f);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
@@ -14,6 +15,15 @@ public struct RECT { public int Left, Top, Right, Bottom; }
 # Windows Server has animations off.
 [Win.Api]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 3) | Out-Null
 New-Item -ItemType Directory -Force screens | Out-Null
+# A new Windows 11 machine asks for privacy settings over the whole screen.
+$oobe = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE'
+New-Item -Force $oobe | Out-Null
+Set-ItemProperty $oobe DisablePrivacyExperience 1 -Type DWord
+foreach ($i in 1..5) {
+    $asks = Get-Process WWAHost, CloudExperienceHost*, UserOOBEBroker -ErrorAction SilentlyContinue
+    if ($asks) { Write-Host "closing: $($asks.Name -join ', ')"; $asks | Stop-Process -Force -ErrorAction SilentlyContinue }
+    Start-Sleep 1
+}
 try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "resolution: $_" }
 Start-Sleep 2
 
@@ -49,6 +59,10 @@ function Open($shot, $path) {
     $r = New-Object Win.Api+RECT
     [Win.Api]::GetWindowRect($app.MainWindowHandle, [ref]$r) | Out-Null
     $script:rect = $r
+    if ([Win.Api]::GetForegroundWindow() -ne $app.MainWindowHandle) {
+        Write-Host "$shot`: another window is in front"
+        Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle -AutoSize
+    }
     Write-Host "$shot`: window '$($app.MainWindowTitle)' $($r.Left),$($r.Top) to $($r.Right),$($r.Bottom), $([int]($app.WorkingSet64/1MB)) MB"
     return $true
 }
