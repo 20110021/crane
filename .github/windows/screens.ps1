@@ -113,6 +113,14 @@ if ($installed) {
     if (Open '13-installed' $file) { Shot '13-installed'; Stop-App } else { $failed = $true }
 } else { $failed = $true }
 
+# So does the app from the archive.
+$zip = (Get-ChildItem build -Filter '*-windows-*.zip' | Select-Object -First 1).FullName
+$dir = Join-Path $env:TEMP 'crane-archive'
+Expand-Archive -Path $zip -DestinationPath $dir -Force
+Get-ChildItem -Recurse $dir | Select-Object Length, FullName | Format-Table -AutoSize -Wrap
+$exe = Join-Path $dir 'Crane.exe'
+if (Open '14-archive' $file) { Shot '14-archive'; Stop-App } else { $failed = $true }
+
 $theme = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 if (-not (Test-Path $theme)) { New-Item -Force $theme | Out-Null }
 Set-ItemProperty $theme AppsUseLightTheme 0 -Type DWord
