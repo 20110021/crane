@@ -1,0 +1,79 @@
+# Tests Crane on Windows, builds the installer and takes
+# screenshots of the app.
+name: Windows
+
+on:
+  push:
+    branches: [windows]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  crane:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            os: windows-latest
+          - arch: arm64
+            os: windows-11-arm
+    name: test (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test ./...
+
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            os: windows-latest
+          - arch: arm64
+            os: windows-11-arm
+    name: app (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go tool mygo build -platform windows/${{ matrix.arch }} .
+      # The app as it is, to run without installing it.
+      - shell: powershell
+        run: |
+          $exe = Get-ChildItem -Recurse build -Filter Crane.exe | Select-Object -First 1
+          $version = (Get-Content -Raw -Encoding UTF8 mygo.json | ConvertFrom-Json).version
+          $files = Get-ChildItem $exe.DirectoryName | Where-Object { $_.Name -notlike '*-setup-*' -and $_.Name -ne '.mygo-files' }
+          Compress-Archive -Path $files.FullName -DestinationPath "build/crane-$version-windows-${{ matrix.arch }}.zip"
+      - run: Get-ChildItem -Recurse build | Select-Object Length, FullName | Format-Table -AutoSize -Wrap
+      - if: always()
+        shell: powershell
+        run: ./.github/windows/screens.ps1
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-${{ matrix.arch }}
+          path: screens
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crane-windows-${{ matrix.arch }}
+          path: |
+            build/**/*-setup-*.exe
+            build/*.zip
+          if-no-files-found: error
