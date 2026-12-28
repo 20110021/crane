@@ -85,6 +85,10 @@ if (Open '01-document' $file) {
     Keys '{DOWN}{DOWN}{RIGHT}'; Shot '03c-button-edit'
     Keys '{ESC}{ESC}'
     Click 24 22; Click 24 22; Shot '03d-button-closed'
+    # The File menu, and its item that asks for a newer version.
+    Click 24 22; Keys '{DOWN}{RIGHT}'; Shot '03e-button-file'
+    Keys '{UP}{UP}{ENTER}'; Start-Sleep 3; Shot '03f-updates'
+    Start-Sleep 3
     Keys '^f'; Shot '04-find'
     Keys '{ESC}'
     # Into the first paragraph, writing until the title bar has faded.
