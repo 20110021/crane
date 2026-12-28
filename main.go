@@ -6,6 +6,7 @@ package main
 
 import (
 	"log"
+	"time"
 
 	"github.com/egoist/mygo"
 	_ "github.com/egoist/mygo/locales/zh-Hans" // the menus and dialogs in Chinese
@@ -16,6 +17,7 @@ func main() {
 	openDocuments()
 	keepOpen()
 	mygo.App.OnReady(setMenu)
+	mygo.App.OnReady(func() { checkUpdates(mygo.App.Version(), time.Now()) })
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}

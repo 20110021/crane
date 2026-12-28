@@ -199,7 +199,7 @@ func updateIndentMenu() {
 	writes := sh != nil && !sh.view.readOnly.Peek()
 	for id, on := range map[string]bool{
 		tidyIndentsID: writes, boldID: writes && markdown, italicID: writes && markdown, insertPictureID: writes && markdown,
-		sourceID: markdown, readOnlyID: sh != nil && sh.path != "",
+		sourceID: markdown, readOnlyID: sh != nil && sh.path != "", updatesID: sh != nil,
 	} {
 		if it := menu.ItemByID(id); it.IsEnabled() != on {
 			it.SetEnabled(on)

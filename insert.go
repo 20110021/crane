@@ -187,15 +187,18 @@ func (v *view) say(text string) {
 	v.unsay = v.context.After(messageTime, func() { v.message.Set("") })
 }
 
-// messageCard is what say shows, over the notice of a conflict if there is
-// one.
+// messageCard is what say shows, over the notices with choices there are.
 func (v *view) messageCard() {
 	text := ui.Untrack(v.message.Get)
 	ui.Column().Style(notice, raised(), s.Dynamic(func() s.Attr {
+		bottom := float32(16)
 		if v.state.Get().Conflict {
-			return s.Bottom(16 + conflictHeight + 8)
+			bottom += noticeHeight + 8
 		}
-		return s.Bottom(16)
+		if v.update.Get() != (version{}) {
+			bottom += noticeHeight + 8
+		}
+		return s.Bottom(bottom)
 	})).Role(ui.RoleAlert).Children(func() {
 		ui.Text(func() string {
 			if m := v.message.Get(); m != "" {

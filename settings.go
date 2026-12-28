@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui/livemd"
@@ -33,6 +34,11 @@ type settings struct {
 
 	// HideCount hides the count of the text.
 	HideCount bool `json:"hideCount,omitempty"`
+
+	// UpdateChecked is when the app last asked for newer versions as it
+	// started, and UpdateTold the last one it told of.
+	UpdateChecked time.Time `json:"updateChecked,omitzero"`
+	UpdateTold    string    `json:"updateTold,omitempty"`
 
 	path string
 }
@@ -158,6 +164,16 @@ func (s *settings) setFontSize(size float32) {
 // setCount shows the count of the text, or hides it.
 func (s *settings) setCount(on bool) {
 	s.HideCount = !on
+	s.save()
+}
+
+func (s *settings) setUpdateChecked(at time.Time) {
+	s.UpdateChecked = at.UTC().Truncate(time.Second)
+	s.save()
+}
+
+func (s *settings) setUpdateTold(version string) {
+	s.UpdateTold = version
 	s.save()
 }
 

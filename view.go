@@ -42,12 +42,16 @@ type view struct {
 	// that ends it.
 	message *ui.Signal[string]
 	unsay   func()
+	// update is the newer version the page tells of, or none, and asking
+	// says that the user asked for one.
+	update *ui.Signal[version]
+	asking bool
 	// inserting is held while pictures are being inserted.
 	inserting sync.Mutex
 }
 
 func newView(file file, doc *livemd.Document, state mygo.DocumentState, size textSize) *view {
-	v := &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), count: newCounter(doc), menus: newMenus(), chrome: newChrome(), viewport: livemd.NewViewport(0, 0), source: ui.NewSignal(false), readOnly: ui.NewSignal(false), message: ui.NewSignal("")}
+	v := &view{file: file, doc: doc, state: ui.NewSignal(state), size: ui.NewSignal(size), count: newCounter(doc), menus: newMenus(), chrome: newChrome(), viewport: livemd.NewViewport(0, 0), source: ui.NewSignal(false), readOnly: ui.NewSignal(false), message: ui.NewSignal(""), update: ui.NewSignal(version{})}
 	v.find = newFinder(doc, file.Changed, v.readOnly)
 	return v
 }
@@ -148,6 +152,7 @@ func (v *view) build() {
 		v.find.editor.Focus()
 		ui.Show(v.find.open.Get, v.find.build)
 		ui.Show(func() bool { return v.state.Get().Conflict }, v.conflict)
+		ui.Show(func() bool { return v.update.Get() != (version{}) }, v.updateCard)
 		ui.Show(func() bool { return v.message.Get() != "" }, v.messageCard)
 	})
 }
@@ -208,8 +213,8 @@ func (v *view) conflict() {
 	})
 }
 
-// conflictHeight is how high the notice of a conflict is.
-const conflictHeight = 84
+// noticeHeight is how high a notice with choices is.
+const noticeHeight = 84
 
 // raised is the background of what floats over the page: over dark paper
 // lighter, over white it is its shadow that raises it.
