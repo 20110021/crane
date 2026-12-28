@@ -1,7 +1,7 @@
 {
   "name": "Crane",
   "identifier": "io.github.20110021.crane",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "out": "build",
   "fileAssociations": [
     { "ext": ["md", "markdown"], "name": "Markdown 文稿", "mimeType": "text/markdown" },
